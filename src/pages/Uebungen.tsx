@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAktion } from '../aktion'
+import Anleitung from '../Anleitung'
 import { kategorien, useDaten, type Kategorie, type Uebung } from '../daten'
 import Knoepfe from '../Knoepfe'
 import Muskelauswahl from '../Muskelauswahl'
@@ -38,6 +39,7 @@ export default function Uebungen() {
                   <h3>{u.name}</h3>
                   {u.hauptmuskeln.length > 0 && <p>Haupt: {u.hauptmuskeln.join(', ')}</p>}
                   {u.hilfsmuskeln.length > 0 && <p>Hilfs: {u.hilfsmuskeln.join(', ')}</p>}
+                  <Anleitung text={u.anleitung} />
                   {u.ownerUid === uid && (
                     <Knoepfe
                       name={`Übung «${u.name}»`}
@@ -65,6 +67,7 @@ function UebungFormular({ uebung, onFertig }: FormularProps) {
   const [kategorie, setKategorie] = useState<Kategorie>(uebung?.kategorie ?? 'Ausdauer')
   const [hauptmuskeln, setHauptmuskeln] = useState(uebung?.hauptmuskeln ?? [])
   const [hilfsmuskeln, setHilfsmuskeln] = useState(uebung?.hilfsmuskeln ?? [])
+  const [anleitung, setAnleitung] = useState(uebung?.anleitung ?? '')
   const { laeuft, fehler, setFehler, ausfuehren } = useAktion()
 
   async function absenden(event: FormEvent<HTMLFormElement>) {
@@ -89,6 +92,7 @@ function UebungFormular({ uebung, onFertig }: FormularProps) {
       kategorie,
       hauptmuskeln: istKraft ? hauptmuskeln : [],
       hilfsmuskeln: istKraft ? hilfsmuskeln : [],
+      anleitung: anleitung.trim() || undefined,
       ownerUid: uid,
       archiviert: false,
     }
@@ -140,6 +144,15 @@ function UebungFormular({ uebung, onFertig }: FormularProps) {
             />
           </>
         )}
+        <label className="textfeld">
+          <span>Anleitung und Tipps für korrekte Ausführung (optional)</span>
+          <textarea
+            rows={5}
+            maxLength={2000}
+            value={anleitung}
+            onChange={(event) => setAnleitung(event.target.value)}
+          />
+        </label>
         {fehler && <p className="fehler" role="alert">{fehler}</p>}
         <div className="knoepfe">
           <button type="submit" disabled={laeuft}>

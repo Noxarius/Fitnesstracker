@@ -11,6 +11,7 @@ import {
   type EintragEntwurf,
   type TrainingEntwurf,
 } from './daten'
+import Anleitung from './Anleitung'
 import SaetzeEditor from './SaetzeEditor'
 
 type Props = {
@@ -77,7 +78,7 @@ export default function EintraegeEditor({ eintraege, onChange, training }: Props
   return (
     <div className="eintraege" onKeyDown={verhindereAbsenden}>
       {eintraege.map((e) => {
-        const { name, kategorie } = findeUebung(e.uebungId)
+        const { name, kategorie, anleitung } = findeUebung(e.uebungId)
         const istKraft = kategorie === 'Kraft'
         return (
           <div className="eintrag" role="group" aria-label={name} key={e.uebungId}>
@@ -92,6 +93,7 @@ export default function EintraegeEditor({ eintraege, onChange, training }: Props
                 Entfernen
               </button>
             </div>
+            {training && <Anleitung text={anleitung} />}
             {istKraft && (
               <>
                 {hinweis(e.uebungId)}

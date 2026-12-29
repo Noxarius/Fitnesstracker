@@ -3,7 +3,7 @@ rules_version = '2';
 // Übungen (uebungen) sehen alle Angemeldeten, ändern kann sie nur, wer sie erfasst hat.
 // Alles unter users/{uid} liest und schreibt nur dieser User. Alles andere ist gesperrt.
 //
-// uebungen/{id}:                 name, kategorie, hauptmuskeln, hilfsmuskeln, ownerUid, archiviert
+// uebungen/{id}:                 name, kategorie, hauptmuskeln, hilfsmuskeln, ownerUid, archiviert, anleitung?
 // users/{uid}/vorlagen/{id}:     name, eintraege
 // users/{uid}/trainings/{id}:    datum, erstelltAm, eintraege, vorlage? { id, name }
 // users/{uid}/koerperwerte/{id}: datum, erstelltAm, gewicht, fettanteil, muskelanteil (Zahl oder null)
@@ -42,12 +42,13 @@ service cloud.firestore {
     }
 
     function istUebung(d) {
-      return hatFelder(d, ['name', 'kategorie', 'hauptmuskeln', 'hilfsmuskeln', 'ownerUid', 'archiviert'], [])
+      return hatFelder(d, ['name', 'kategorie', 'hauptmuskeln', 'hilfsmuskeln', 'ownerUid', 'archiviert'], ['anleitung'])
         && istName(d.name)
         && d.kategorie in ['Ausdauer', 'Kraft']
         && istMuskelliste(d.hauptmuskeln)
         && istMuskelliste(d.hilfsmuskeln)
         && d.ownerUid == request.auth.uid
+        && (!('anleitung' in d) || (d.anleitung is string && d.anleitung.size() <= 2000))
         && d.archiviert is bool;
     }
 

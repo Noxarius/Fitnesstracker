@@ -13,6 +13,8 @@ export type Uebung = {
   // Bei Ausdauerübungen leer
   hauptmuskeln: Muskelgruppe[]
   hilfsmuskeln: Muskelgruppe[]
+  // Anleitung und Tipps zur korrekten Ausführung
+  anleitung?: string
   // Wer die Übung erfasst hat, fehlt bei Standardübungen
   ownerUid?: string
   // Gelöscht: nicht mehr wählbar, bleibt aber in bestehenden Trainings und Vorlagen sichtbar
@@ -75,8 +77,8 @@ export type TrainingEntwurf = {
 const standardUebungen: Uebung[] = [
   ausdauer('laufband', 'Laufband'),
   ausdauer('velo', 'Velo'),
-  ausdauer('rudergeraet', 'Rudergerät'),
-  // Ersetzt durch änderbare Übungen in Firestore, bleiben für bestehende Trainings und Vorlagen lesbar
+  // Nicht mehr wählbar, bleiben für bestehende Trainings und Vorlagen lesbar
+  { ...ausdauer('rudergeraet', 'Rudergerät'), archiviert: true },
   { ...kraft('chestpress', 'Chestpress', ['Brust'], ['Schultern', 'Trizeps']), archiviert: true },
   { ...kraft('beinpresse', 'Beinpresse', ['Quadrizeps', 'Gesäss'], ['Beinbeuger', 'Waden']), archiviert: true },
   { ...kraft('latzug', 'Latzug', ['Rücken'], ['Bizeps', 'Unterarme']), archiviert: true },

@@ -258,6 +258,11 @@ dl + .knoepfe {
   margin-top: 0.75rem;
 }
 
+.mehrzeilig {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .grafik-platzhalter {
   display: grid;
   place-items: center;
