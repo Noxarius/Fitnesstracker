@@ -1,0 +1,5 @@
+node_modules
+dist
+
+# Firebase-CLI-Cache
+.firebase/
