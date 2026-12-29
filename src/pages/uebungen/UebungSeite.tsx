@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { formatDatum, formatEintrag, formatGewicht, hoechstesGewicht, mehrzahl, useDaten } from '../../daten'
+import { formatDatum, formatEintrag, formatGewicht, hoechstesGewicht, mehrzahl, uebungsWerte, useDaten } from '../../daten'
 import Icon from '../../ui/Icon'
 import Kurve from '../../ui/Kurve'
 import { useMeldung } from '../../ui/Meldung'
@@ -24,10 +24,7 @@ export default function UebungSeite() {
   const eigene = uebung.ownerUid === uid && !uebung.archiviert
   const bestwert = hoechstesGewicht(verlauf)
   const ausdauer = uebung.kategorie === 'Ausdauer'
-  const punkte = verlauf.flatMap((e) => {
-    const wert = ausdauer ? e.dauerMin : hoechstesGewicht([e])
-    return wert ? [{ datum: e.datum, wert }] : []
-  })
+  const punkte = uebungsWerte(trainings, id, ausdauer ? 'dauer' : 'gewicht')
 
   // Nur ausblenden, damit bestehende Trainings die Übung behalten
   function loeschen() {

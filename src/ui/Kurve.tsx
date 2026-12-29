@@ -12,12 +12,16 @@ type Props = {
 }
 
 const hoehe = 190
-const rand = { oben: 16, rechts: 14, unten: 26, links: 40 }
 
 // Runde Abstände für zwei bis vier Hilfslinien
 function skala(min: number, max: number) {
-  const spanne = max - min || Math.max(1, max * 0.1)
-  const roh = spanne / 2
+  // Gleichbleibende Werte in die Mitte statt an den Rand
+  if (min === max) {
+    const luft = Math.max(1, max * 0.1) / 2
+    min = Math.max(0, min - luft)
+    max += luft
+  }
+  const roh = (max - min) / 2
   const basis = 10 ** Math.floor(Math.log10(roh))
   const schritt = [1, 2, 2.5, 5, 10].map((f) => f * basis).find((s) => s >= roh)!
   const von = Math.max(0, Math.floor(min / schritt) * schritt)
@@ -45,6 +49,8 @@ export default function Kurve({ punkte, einheit, titel, bestwert }: Props) {
     Math.min(...punkte.map((p) => p.wert)),
     Math.max(...punkte.map((p) => p.bis ?? p.wert)),
   )
+  // Links Platz für die längste Beschriftung, z. B. 12’500
+  const rand = { oben: 16, rechts: 14, unten: 26, links: Math.max(40, ...linien.map((w) => zahl(w).length * 7.5 + 10)) }
   const zeiten = punkte.map((p) => alsDate(p.datum).getTime())
   const dauer = zeiten[zeiten.length - 1] - zeiten[0]
   const innen = breite - rand.links - rand.rechts

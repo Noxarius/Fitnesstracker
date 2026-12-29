@@ -244,3 +244,23 @@ test('Lehnt der Server das Training ab, geht es nicht verloren', async ({ page, 
   await expect(page.getByRole('button', taste('Satz 1 erledigt'))).toHaveAttribute('aria-pressed', 'true')
   expect((await lies(`users/${uid}/trainings`)).length).toBe(12)
 })
+
+test('Statistiken: Kurve pro Übung, Volumen und Distanz, Werte antippen', async ({ page, uid }) => {
+  await fuelle(uid)
+  await expect(page.getByRole('heading', { name: 'Ganzkörper' })).toBeVisible()
+  await page.getByRole('link', taste('Verlauf')).tap()
+  await page.getByRole('button', taste('Statistiken')).tap()
+  await expect(page.locator('.kurve svg')).toHaveCount(6)
+
+  const legpress = page.locator('.statistiken section').filter({ hasText: 'Legpress' })
+  await expect(legpress.locator('figcaption')).toContainText('102.5 kg')
+  const flaeche = (await legpress.locator('.kurve svg').boundingBox())!
+  await legpress.locator('.kurve svg').tap({ position: { x: 45, y: flaeche.height / 2 } })
+  await expect(legpress.locator('figcaption')).toContainText('90 kg')
+
+  await page.getByRole('button', taste('Volumen, Distanz')).tap()
+  await expect(legpress.locator('figcaption')).toContainText(/3.075 kg/)
+  await expect(page.locator('.statistiken section').filter({ hasText: 'Laufband' }).locator('figcaption')).toContainText('3.5 km')
+  await legpress.getByRole('link').tap()
+  await expect(page.getByRole('heading', { level: 1, name: /Legpress/ })).toBeVisible()
+})

@@ -295,6 +295,24 @@ export function hoechstesGewicht(eintraege: Eintrag[]) {
   return Math.max(0, ...eintraege.flatMap((e) => e.saetze ?? []).map((s) => s.gewicht))
 }
 
+export type Messgroesse = 'gewicht' | 'volumen' | 'dauer' | 'distanz'
+
+// Verlauf einer Übung, ein Wert pro Training. Trainings ohne Wert fehlen
+export function uebungsWerte(trainings: Training[], uebungId: string, groesse: Messgroesse): Messpunkt[] {
+  const wertVon = (e: Eintrag) => {
+    if (groesse === 'dauer') return e.dauerMin
+    if (groesse === 'distanz') return e.distanzKm
+    if (groesse === 'gewicht') return hoechstesGewicht([e])
+    return e.saetze?.reduce((summe, s) => summe + s.wiederholungen * s.gewicht, 0)
+  }
+  return trainings.flatMap((t) =>
+    t.eintraege.flatMap((e) => {
+      const wert = e.uebungId === uebungId ? wertVon(e) : undefined
+      return wert ? [{ datum: t.datum, wert }] : []
+    }),
+  )
+}
+
 export function heute(jetzt = new Date()) {
   const zweistellig = (zahl: number) => String(zahl).padStart(2, '0')
   return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`

@@ -76,7 +76,7 @@ for (const [width, height] of breiten) {
         [`/uebungen/chest-${uid}`, '15-uebung'],
         ['/koerper', '17-koerper'],
         ['/verlauf', '19-verlauf'],
-        ['/verlauf?ansicht=uebungen', '20-verlauf-uebungen'],
+        ['/verlauf?ansicht=statistiken', '20-statistiken'],
         ['/verlauf/t0', '21-training'],
         ['/verlauf/t0/bearbeiten', '22-training-bearbeiten'],
         ['/einstellungen', '23-einstellungen'],
@@ -86,6 +86,10 @@ for (const [width, height] of breiten) {
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
         if (name === '12-vorlage') await page.getByRole('button', { name: /^Legpress \w+ 3/ }).click()
         await pruefe(page, name, width)
+        if (name === '20-statistiken') {
+          await page.getByRole('button', { name: 'Volumen, Distanz' }).click()
+          await pruefe(page, '20-statistiken-volumen', width)
+        }
         if (name === '12-vorlage') {
           await page.getByRole('button', { name: 'Übungen hinzufügen' }).click()
           await pruefe(page, '13-uebungswahl', width, false)

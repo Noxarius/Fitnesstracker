@@ -1573,6 +1573,30 @@ textarea,
 }
 
 /* ---------- Verlauf ---------- */
+.statistiken {
+  display: grid;
+  gap: 28px 40px;
+  margin-top: 12px;
+}
+
+.chips + .neben {
+  margin-top: 10px;
+}
+
+.statistiken section {
+  min-width: 0;
+}
+
+.statistiken h2 {
+  font-size: 1.375rem;
+}
+
+@media (min-width: 700px) {
+  .statistiken {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .marke {
   flex: none;
   padding: 4px 10px;

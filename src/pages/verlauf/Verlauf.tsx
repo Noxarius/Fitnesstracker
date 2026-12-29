@@ -1,14 +1,14 @@
 import { Link, useSearchParams } from 'react-router'
-import { formatGewicht, formatMonat, hoechstesGewicht, mehrzahl, useDaten, type Training } from '../../daten'
-import Icon from '../../ui/Icon'
+import { formatMonat, mehrzahl, useDaten, type Training } from '../../daten'
 import { Kopf, Leer } from '../../ui/Seite'
 import TrainingZeile from '../../ui/TrainingZeile'
+import Statistiken from './Statistiken'
 
 export default function Verlauf() {
-  const { trainings, findeUebung } = useDaten()
+  const { trainings } = useDaten()
   // In der Adresse, damit «Zurück» wieder zur gleichen Ansicht führt
   const [parameter, setParameter] = useSearchParams()
-  const nachUebung = parameter.get('ansicht') === 'uebungen'
+  const statistiken = parameter.get('ansicht') === 'statistiken'
 
   if (trainings.length === 0) {
     return (
@@ -27,45 +27,20 @@ export default function Verlauf() {
     monate.set(monat, [...(monate.get(monat) ?? []), t])
   }
 
-  const eintraege = trainings.flatMap((t) => t.eintraege)
-  const uebungen = [...new Set(eintraege.map((e) => e.uebungId))]
-    .map(findeUebung)
-    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
-
   return (
     <>
       <Kopf titel="Verlauf" foto="verlauf" />
       <div className="segmente" role="group" aria-label="Ansicht">
-        <button type="button" aria-pressed={!nachUebung} onClick={() => setParameter({}, { replace: true })}>
+        <button type="button" aria-pressed={!statistiken} onClick={() => setParameter({}, { replace: true })}>
           Trainings
         </button>
-        <button type="button" aria-pressed={nachUebung} onClick={() => setParameter({ ansicht: 'uebungen' }, { replace: true })}>
-          Nach Übung
+        <button type="button" aria-pressed={statistiken} onClick={() => setParameter({ ansicht: 'statistiken' }, { replace: true })}>
+          Statistiken
         </button>
       </div>
 
-      {nachUebung ? (
-        <ul className="liste">
-          {uebungen.map((u) => {
-            const passend = eintraege.filter((e) => e.uebungId === u.id)
-            const bestwert = hoechstesGewicht(passend)
-            return (
-              <li key={u.id}>
-                <Link to={`/uebungen/${u.id}`} className="zeile">
-                  <span className="zeile-text">
-                    <strong>{u.name}</strong>
-                    <small>
-                      {mehrzahl(passend.length, 'Training', 'Trainings')}
-                      {bestwert > 0 && ', Bestwert'}
-                    </small>
-                  </span>
-                  {bestwert > 0 && <span className="zahl zeile-zahl">{formatGewicht(bestwert)}</span>}
-                  <Icon name="weiter" />
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+      {statistiken ? (
+        <Statistiken />
       ) : (
         [...monate].map(([monat, liste]) => (
           <section key={monat} className="abschnitt">

@@ -13,6 +13,7 @@ import {
   schrittweise,
   standardUebungen,
   trend,
+  uebungsWerte,
   wochentage,
   zuEntwurf,
   type LaufendesTraining,
@@ -127,6 +128,21 @@ describe('Abschluss', () => {
     const spaeter = training('3', '2026-12-25', [60])
     expect(neueBestwerte(neu, [alt, neu, spaeter])).toEqual([{ uebungId: 'a', gewicht: 45, vorher: 40 }])
     expect(neueBestwerte(alt, [alt, neu])).toEqual([])
+  })
+})
+
+describe('Statistiken', () => {
+  const alle: Training[] = [
+    training('1', '2026-12-10', [40, 45]),
+    training('2', '2026-12-20', [0]),
+    { id: '3', datum: '2026-12-21', erstelltAm: 3, eintraege: [{ uebungId: 'b', dauerMin: 20 }] },
+  ]
+
+  test('ein Wert pro Training, ohne leere', () => {
+    expect(uebungsWerte(alle, 'a', 'gewicht')).toEqual([{ datum: '2026-12-10', wert: 45 }])
+    expect(uebungsWerte(alle, 'a', 'volumen')).toEqual([{ datum: '2026-12-10', wert: 8 * 40 + 8 * 45 }])
+    expect(uebungsWerte(alle, 'b', 'dauer')).toEqual([{ datum: '2026-12-21', wert: 20 }])
+    expect(uebungsWerte(alle, 'b', 'distanz')).toEqual([])
   })
 })
 
