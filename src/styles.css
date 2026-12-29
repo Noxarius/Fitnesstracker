@@ -1489,3 +1489,81 @@ textarea,
     bottom: 0;
   }
 }
+
+/* ---------- Körper ---------- */
+.messwerte {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px 12px;
+}
+
+.messwerte button {
+  display: grid;
+  grid-column: span 2;
+  min-width: 0;
+  padding: 10px 0;
+  color: var(--text-2);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid var(--linie);
+  font: 0.875rem var(--lauftext);
+  text-align: left;
+  cursor: pointer;
+}
+
+.messwerte button:first-child {
+  grid-column: 1 / -1;
+}
+
+.messwerte button[aria-pressed='true'] {
+  border-color: var(--akzent);
+}
+
+.messwerte .zahl {
+  color: var(--text);
+  font-size: 1.625rem;
+  white-space: nowrap;
+}
+
+.messwerte button:first-child .zahl {
+  font-size: 4rem;
+}
+
+.messwerte small {
+  color: var(--text-2);
+  font: 0.8125rem var(--lauftext);
+}
+
+.messwerte button:first-child small {
+  font-size: 1.125rem;
+}
+
+.messfelder {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 10px;
+  margin-bottom: 10px;
+}
+
+.messfeld-breit {
+  grid-column: 1 / -1;
+}
+
+.messfeld-name {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.blatt .zaehler {
+  background: var(--grund);
+}
+
+.messfeld-breit .zaehler-feld,
+.messfeld-breit .zaehler-feld input {
+  height: 72px;
+}
+
+.messfeld-breit .zaehler-feld input {
+  font-size: 3.25rem;
+}

@@ -18,11 +18,13 @@ type Props = {
   platzhalter?: string
   ganzzahl?: boolean
   fehlerhaft?: boolean
+  // In einem Bottom Sheet zuerst ausgewählt
+  fokus?: boolean
 }
 
 // Grosse Zahl zum Antippen, darunter − und +
 export default function Zaehler(props: Props) {
-  const { name, einheit, wert, onChange, onFertig, schritt, min = 0, max, basis, platzhalter, ganzzahl, fehlerhaft } = props
+  const { name, einheit, wert, onChange, onFertig, schritt, min = 0, max, basis, platzhalter, ganzzahl, fehlerhaft, fokus } = props
   const id = useId()
   const beimFokus = useRef(wert)
 
@@ -45,6 +47,7 @@ export default function Zaehler(props: Props) {
           enterKeyHint="done"
           autoComplete="off"
           maxLength={6}
+          data-fokus={fokus || undefined}
           value={wert}
           placeholder={platzhalter ?? '–'}
           aria-invalid={fehlerhaft || undefined}

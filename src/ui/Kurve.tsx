@@ -88,7 +88,10 @@ export default function Kurve({ punkte, einheit, titel, bestwert }: Props) {
             aria-label={`${titel}: ${punkte.length} Werte, zuletzt ${text(punkte[punkte.length - 1])} ${einheit}`}
             onPointerDown={waehle}
             onPointerMove={waehle}
-            onPointerLeave={() => setGewaehlt(null)}
+            onPointerLeave={(event) => {
+              // Nach dem Antippen bleibt der Wert stehen
+              if (event.pointerType === 'mouse') setGewaehlt(null)
+            }}
           >
             {linien.map((w) => (
               <g key={w}>
