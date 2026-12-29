@@ -1,5 +1,5 @@
 import fs from 'fs'
-import { expect, fuelle, lies, test } from './hilfe'
+import { auswertung, expect, fuelle, lies, test } from './hilfe'
 
 const taste = (name: string | RegExp) => ({ name, exact: typeof name === 'string' })
 
@@ -458,4 +458,32 @@ test('Neue Version wird aktiv, auch wenn die App in einem zweiten Tab offen ist'
   await expect.poll(() => page.evaluate(() => (window as never as { gewechselt?: boolean }).gewechselt)).toBe(true)
   // Die offene Seite lädt dabei nicht von selbst neu
   await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible()
+})
+
+test('AI Insights: auswerten, bleibt nach Neuladen, Fehler verständlich', async ({ page, uid }) => {
+  await fuelle(uid)
+  await expect(page.getByRole('heading', { name: 'Ganzkörper' })).toBeVisible()
+  let anfrage: { data: { trainings: unknown[]; kennzahlen: object } } | undefined
+  let kaputt = false
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
+  await page.route(/cloudfunctions\.net\/auswerten/, (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    if (kaputt) return route.fulfill({ status: 429, headers: cors, json: { error: { status: 'RESOURCE_EXHAUSTED', message: 'x' } } })
+    anfrage = route.request().postDataJSON()
+    return route.fulfill({ headers: cors, json: { result: auswertung } })
+  })
+  await page.getByRole('link', taste('Verlauf')).tap()
+  await page.getByRole('button', taste('AI Insights')).tap()
+  await page.getByRole('button', taste('Trainings auswerten')).tap()
+  await expect(page.getByRole('heading', { name: 'Du trainierst zu wenig' })).toBeVisible()
+  await expect(page.getByText(auswertung.schlecht[0])).toBeVisible()
+  expect(anfrage!.data.trainings).toHaveLength(12)
+  expect(JSON.stringify(anfrage)).not.toMatch(/fettanteil|ruhepuls|@example\.com/)
+
+  await page.reload()
+  await expect(page.getByText(auswertung.fazit)).toBeVisible()
+  kaputt = true
+  await page.getByRole('button', taste('Neu auswerten')).tap()
+  await expect(page.getByRole('alert')).toContainText('Guthaben')
+  await expect(page.getByText(auswertung.fazit)).toBeVisible()
 })

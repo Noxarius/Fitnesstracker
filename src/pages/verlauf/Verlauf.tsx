@@ -1,14 +1,21 @@
 import { Link, useSearchParams } from 'react-router'
 import { formatMonat, mehrzahl, useDaten, type Training } from '../../daten'
 import { Kopf, Leer } from '../../ui/Seite'
+import { darfInsights } from '../../insights'
 import TrainingZeile from '../../ui/TrainingZeile'
+import AiInsights from './AiInsights'
 import Statistiken from './Statistiken'
 
 export default function Verlauf() {
   const { trainings } = useDaten()
   // In der Adresse, damit «Zurück» wieder zur gleichen Ansicht führt
   const [parameter, setParameter] = useSearchParams()
-  const statistiken = parameter.get('ansicht') === 'statistiken'
+  const ansichten = [
+    { id: null, name: 'Trainings' },
+    { id: 'statistiken', name: 'Statistiken' },
+    ...(darfInsights() ? [{ id: 'insights', name: 'AI Insights' }] : []),
+  ]
+  const ansicht = ansichten.find((a) => a.id === parameter.get('ansicht'))?.id ?? null
 
   if (trainings.length === 0) {
     return (
@@ -31,15 +38,16 @@ export default function Verlauf() {
     <>
       <Kopf titel="Verlauf" foto="verlauf" />
       <div className="segmente" role="group" aria-label="Ansicht">
-        <button type="button" aria-pressed={!statistiken} onClick={() => setParameter({}, { replace: true })}>
-          Trainings
-        </button>
-        <button type="button" aria-pressed={statistiken} onClick={() => setParameter({ ansicht: 'statistiken' }, { replace: true })}>
-          Statistiken
-        </button>
+        {ansichten.map(({ id, name }) => (
+          <button key={name} type="button" aria-pressed={ansicht === id} onClick={() => setParameter(id ? { ansicht: id } : {}, { replace: true })}>
+            {name}
+          </button>
+        ))}
       </div>
 
-      {statistiken ? (
+      {ansicht === 'insights' ? (
+        <AiInsights />
+      ) : ansicht === 'statistiken' ? (
         <Statistiken />
       ) : (
         [...monate].map(([monat, liste]) => (

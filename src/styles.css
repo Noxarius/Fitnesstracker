@@ -1973,3 +1973,56 @@ button.bild {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.insights {
+  max-width: 44rem;
+}
+
+.insights section > p + p {
+  margin-top: 10px;
+}
+
+.insights dl {
+  margin: 0;
+}
+
+.insights dl > div,
+.insights-muskel {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.insights dl > div {
+  padding: 10px 0;
+}
+
+.insights dl > div + div {
+  border-top: 1px solid var(--linie);
+}
+
+.insights dt {
+  color: var(--text-2);
+}
+
+.insights dd,
+.insights-muskel span {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.insights .liste li {
+  padding: 12px 0;
+}
+
+.insights-punkte {
+  display: grid;
+  gap: 10px;
+  padding-left: 1.2rem;
+  list-style: disc;
+}
+
+.insights .knopf + p {
+  margin-top: 10px;
+}

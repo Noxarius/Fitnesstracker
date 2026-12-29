@@ -23,7 +23,7 @@ export default function Datenschutz() {
       </p>
       <p>
         Damit die App auch ohne Internet funktioniert, liegt eine Kopie dieser Daten im Speicher deines Browsers. Ein
-        laufendes Training liegt nur dort, bis du es abschliesst. Beim Abmelden löscht die App beides von diesem Gerät. Ist
+        laufendes Training liegt nur dort, bis du es abschliesst, ebenso die letzte Auswertung der AI Insights. Beim Abmelden löscht die App alles von diesem Gerät. Ist
         sie dabei noch in einem zweiten Tab offen, kann die Kopie bestehen bleiben, bis du die Websitedaten löschst.
       </p>
       <p>
@@ -39,6 +39,15 @@ export default function Datenschutz() {
         wählbar, bleibt aber mit ihren Bildern gespeichert, damit bestehende Trainings anderer Nutzer vollständig bleiben. Alle übrigen Daten
         kannst du in der App jederzeit ändern und löschen, Trainings, Körper- und Vitalwerte zudem als Datei sichern; sonst bleiben sie gespeichert, bis du die Löschung deines Kontos
         verlangst.
+      </p>
+
+      <h2>AI Insights</h2>
+      <p>
+        Diese Funktion ist nur für das Konto des Betreibers freigeschaltet. Erst wenn du dort eine Auswertung startest, gehen
+        deine Trainings mit Notizen, Übungen und Trainingszielen über einen Server von Google in Zürich an OpenAI in den USA. Name,
+        E-Mail-Adresse, Körper- und Vitalwerte werden nicht mitgeschickt. OpenAI verwendet die Daten nicht zum Trainieren
+        seiner Modelle und bewahrt sie in der Regel höchstens 30 Tage auf, um Missbrauch zu erkennen. Mit dem Start willigst
+        du in diese Bearbeitung ein (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO).
       </p>
 
       <h2>Anmeldung mit Google</h2>

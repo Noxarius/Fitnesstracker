@@ -112,3 +112,15 @@ export async function fuelle(uid: string) {
   }
   await Promise.all(aufgaben)
 }
+
+// Antwort der KI für AI Insights
+export const auswertung = {
+  umfang: 'zu_wenig',
+  fazit: 'Du trainierst einmal pro Woche. Das hält deine Kraft, für mehr Muskeln braucht es mehr Sätze.',
+  gut: ['Du steigerst das Gewicht bei der Legpress seit drei Monaten regelmässig.', 'Du trainierst den ganzen Körper.'],
+  schlecht: ['Dein Rücken bekommt nur 3 Sätze pro Woche.'],
+  muskeln: ['Brust', 'Rücken', 'Schultern', 'Bizeps', 'Trizeps', 'Unterarme', 'Bauch', 'Gesäss', 'Quadrizeps', 'Beinbeuger', 'Waden'].map(
+    (muskel) => ({ muskel, umfang: muskel === 'Beinbeuger' ? 'passend' : 'zu_wenig', text: 'Mit einem zweiten Training pro Woche erreichst du den Richtwert.' }),
+  ),
+  tipps: ['Plane ein zweites Training pro Woche ein.'],
+}

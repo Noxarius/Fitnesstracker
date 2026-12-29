@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'firebase/firestore'
 import { auth, db } from './firebase'
+import { sichereInsights } from './insights'
 import { sichereLaufend } from './laufend'
 
 // undefined: wird noch geprüft, null: nicht angemeldet
@@ -23,6 +24,7 @@ export function allesUebertragen() {
 export async function abmelden(uid: string) {
   await signOut(auth)
   sichereLaufend(uid, null)
+  sichereInsights(uid, null)
   await terminate(db)
   try {
     await clearIndexedDbPersistence(db)

@@ -1,6 +1,6 @@
 import fs from 'fs'
 import type { Page } from '@playwright/test'
-import { expect, fuelle, schreibe, test } from './hilfe'
+import { auswertung, expect, fuelle, schreibe, test } from './hilfe'
 
 const breiten = [
   [360, 740],
@@ -73,6 +73,7 @@ for (const [width, height] of breiten) {
       await Promise.all(
         bilder.map((b, i) => schreibe(`uebungen/chest-${uid}/bilder/${i + 1}`, { daten: fs.readFileSync(`public/${b}.png`) })),
       )
+      await page.evaluate(([schluessel, wert]) => localStorage.setItem(schluessel, wert), [`insights-${uid}`, JSON.stringify({ erstelltAm: Date.now(), auswertung })])
       await expect(page.getByRole('heading', { name: 'Ganzkörper' })).toBeVisible()
       await pruefe(page, '10-start', width)
       const seiten = [
@@ -83,6 +84,7 @@ for (const [width, height] of breiten) {
         ['/koerper', '17-koerper'],
         ['/verlauf', '19-verlauf'],
         ['/verlauf?ansicht=statistiken', '20-statistiken'],
+        ['/verlauf?ansicht=insights', '20-insights'],
         ['/verlauf/t0', '21-training'],
         ['/verlauf/t0/bearbeiten', '22-training-bearbeiten'],
         ['/einstellungen', '23-einstellungen'],

@@ -67,6 +67,21 @@ Die Zugriffsregeln stehen in `firestore.rules` und gelten erst nach dem Veröffe
 Die App läuft danach unter https://fitnesstracker-78e68.web.app. Die Firebase-Konfiguration liegt in
 `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json` und `firebase-web-config.json`.
 
+## AI Insights
+
+Die Unterseite «AI Insights» im Verlauf lässt OpenAI alle Trainings beurteilen. Die Anfrage läuft über die Firebase Function
+in `functions/`, damit der Schlüssel nie im Browser landet. Nur das Konto aus `ERLAUBTE_EMAIL` darf sie nutzen; sichtbar
+ist die Unterseite für `BETREIBER_EMAIL` aus `src/pages/recht/Betreiber.tsx`.
+
+1. Im Firebase-Projekt den Tarif Blaze aktivieren, ohne ihn gibt es keine Functions.
+2. `functions/.env.example` als `functions/.env` kopieren und ausfüllen. Die Datei bleibt ausserhalb von Git.
+3. Veröffentlichen, auch nach jeder Änderung an `functions/.env`:
+
+       npm --prefix functions install
+       npx firebase-tools deploy --only functions
+
+Modell und Auftrag an die KI stehen in `functions/auswertung.js`.
+
 ## Rechtliches
 
 Datenschutz (`/datenschutz`) und Impressum (`/impressum`) liegen unter `src/pages/recht/`. Speichert die App

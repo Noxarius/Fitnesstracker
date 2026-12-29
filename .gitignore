@@ -3,3 +3,8 @@ dist
 
 # Firebase-CLI-Cache
 .firebase/
+
+# Schlüssel, Vorlage dazu ist .env.example
+.env
+.env.*
+!.env.example
