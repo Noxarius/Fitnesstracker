@@ -11,6 +11,7 @@ export default function Blatt({ titel, onSchliessen, children }: Props) {
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
+    dialog.querySelector<HTMLElement>('[data-fokus]')?.focus()
     return () => dialog.close()
   }, [])
 

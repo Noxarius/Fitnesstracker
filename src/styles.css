@@ -1287,3 +1287,205 @@ textarea,
   color: var(--text);
   font-size: 1.75rem;
 }
+
+/* ---------- Formulare ---------- */
+.feld {
+  display: block;
+  min-width: 0;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.feld > span,
+.feld > legend {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.feld-hinweis {
+  margin: -8px 0 12px;
+}
+
+.segmente {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  background: var(--flaeche-2);
+  border-radius: 14px;
+}
+
+.segmente button {
+  min-height: 48px;
+  padding: 0 8px;
+  color: var(--text-2);
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  font: 600 1rem var(--lauftext);
+  cursor: pointer;
+}
+
+.segmente button[aria-pressed='true'] {
+  color: #131314;
+  background: var(--text);
+}
+
+.fuss-klebt {
+  position: sticky;
+  bottom: calc(var(--nav-hoehe) + var(--unten));
+  display: grid;
+  gap: 10px;
+  margin: 20px calc(-1 * var(--rand-x)) 0;
+  padding: 12px var(--rand-x) 34px;
+  background: var(--grund);
+}
+
+.rahmen:has(.fortsetzen) .fuss-klebt {
+  bottom: calc(var(--nav-hoehe) + var(--unten) + 60px);
+}
+
+.blatt-fuss .problem {
+  margin-bottom: 10px;
+}
+
+.eintrag-offen {
+  padding-bottom: 12px;
+}
+
+.eintrag-offen .knopf-leise {
+  margin-top: 4px;
+}
+
+.schwebend {
+  position: fixed;
+  right: max(16px, calc(50vw - 21rem));
+  bottom: calc(var(--nav-hoehe) + var(--unten) + 20px);
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  color: #131314;
+  background: var(--text);
+  border: 0;
+  border-radius: 18px;
+  cursor: pointer;
+}
+
+.rahmen:has(.fortsetzen) .schwebend {
+  bottom: calc(var(--nav-hoehe) + var(--unten) + 80px);
+}
+
+.rahmen main:has(.schwebend) {
+  padding-bottom: calc(var(--nav-hoehe) + var(--unten) + 100px);
+}
+
+.rahmen:has(.fortsetzen) main:has(.schwebend) {
+  padding-bottom: calc(var(--nav-hoehe) + var(--unten) + 170px);
+}
+
+.angaben {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.angaben dt {
+  color: var(--text-2);
+}
+
+.angaben dd {
+  margin: 0;
+}
+
+.lesetext {
+  max-width: 38rem;
+  color: #d4d4d1;
+}
+
+/* ---------- Kurve ---------- */
+.kurve {
+  margin: 12px 0;
+}
+
+.kurve figcaption {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  margin-bottom: 6px;
+}
+
+.kurve figcaption .zahl {
+  font-size: 1.75rem;
+}
+
+.kurve svg {
+  display: block;
+  touch-action: pan-y;
+}
+
+.kurve text {
+  fill: var(--text-2);
+  font: 0.75rem var(--lauftext);
+  font-variant-numeric: tabular-nums;
+}
+
+.kurve-gitter {
+  stroke: var(--flaeche-2);
+}
+
+.kurve-lot {
+  stroke: var(--rand);
+}
+
+.kurve-linie {
+  fill: none;
+  stroke: var(--akzent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.kurve-bereich {
+  stroke: var(--akzent);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.kurve-punkt {
+  fill: var(--akzent);
+  stroke: var(--grund);
+  stroke-width: 2;
+}
+
+.kurve-best {
+  fill: var(--grund);
+  stroke: var(--text);
+  stroke-width: 2.5;
+}
+
+@media (min-width: 900px) {
+  .fuss-klebt {
+    padding-bottom: 20px;
+  }
+
+  .schwebend,
+  .rahmen:has(.fortsetzen) .schwebend {
+    right: max(24px, calc((100vw - 232px) / 2 - 24.5rem));
+    bottom: 28px;
+  }
+
+  .rahmen:has(.fortsetzen) .fuss-klebt {
+    bottom: 0;
+  }
+}

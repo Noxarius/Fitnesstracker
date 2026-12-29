@@ -7,11 +7,12 @@ import Navigation from './ui/Navigation'
 import { Laden } from './ui/Seite'
 import Login from './pages/Login'
 import Startseite from './pages/Startseite'
-import Vorlagen from './pages/trainings/Vorlagen'
+import VorlageSeite from './pages/trainieren/VorlageSeite'
 import Trainieren from './pages/trainieren/Trainieren'
 import Abschluss from './pages/trainieren/Abschluss'
 import Verlauf from './pages/trainings/Verlauf'
-import Uebungen from './pages/Uebungen'
+import Uebungen from './pages/uebungen/Uebungen'
+import UebungSeite from './pages/uebungen/UebungSeite'
 import Koerper from './pages/Koerper'
 import Einstellungen from './pages/Einstellungen'
 import NichtGefunden from './pages/NichtGefunden'
@@ -46,9 +47,10 @@ export default function App() {
               <Route path="/" element={<Startseite />} />
               <Route path="/verlauf" element={<Verlauf />} />
               <Route path="/trainieren" element={<Trainieren />} />
-              <Route path="/trainieren/vorlagen/*" element={<Vorlagen />} />
+              <Route path="/trainieren/vorlagen/:id" element={<VorlageSeite />} />
               <Route path="/trainieren/abschluss/:id" element={<Abschluss />} />
               <Route path="/uebungen" element={<Uebungen />} />
+              <Route path="/uebungen/:id" element={<UebungSeite />} />
               <Route path="/koerper" element={<Koerper />} />
               <Route path="/einstellungen" element={<Einstellungen />} />
               <Route path="/datenschutz" element={<Datenschutz />} />
