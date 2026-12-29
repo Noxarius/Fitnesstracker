@@ -1,0 +1,55 @@
+rules_version = '2';
+
+// Jeder User liest und schreibt nur unter users/{seine uid}.
+// Einzige Ausnahme: eigene Übungen in sharedExercises sehen alle Angemeldeten. Alles andere ist gesperrt.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Profil (Name, E-Mail, Foto aus dem Google-Konto)
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      // Trainingsdaten: nur die Tabellen der App, keine beliebigen Sammlungen
+      match /{table}/{docId} {
+        allow read, write: if isOwner(uid) && table in [
+          'exercises', 'customCardioActivities', 'settings', 'sessions', 'strengthEntries',
+          'sets', 'cardioEntries', 'postWorkouts', 'bodyMeasurements', 'templates'
+        ];
+      }
+    }
+
+    // Geteilte Übungen: alle Angemeldeten lesen, nur wer sie angelegt hat, ändert sie.
+    // Gelöscht wird mit archived = true, damit fremde Trainings die Übung behalten.
+    function validSharedExercise(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['id', 'name', 'nameEn', 'equipment', 'primaryMuscles', 'secondaryMuscles', 'tips', 'ownerUid', 'archived'])
+        && d.keys().hasAll(['id', 'name', 'equipment', 'primaryMuscles', 'secondaryMuscles', 'tips', 'ownerUid', 'archived'])
+        && d.id == id
+        && !id.matches('std-.*') // Standardübungen darf niemand überschreiben
+        && d.ownerUid == request.auth.uid
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && (!('nameEn' in d) || (d.nameEn is string && d.nameEn.size() <= 80))
+        && d.equipment in ['langhantel', 'kurzhantel', 'kabel', 'maschine', 'koerpergewicht', 'sonstiges']
+        && d.primaryMuscles is list && d.primaryMuscles.size() > 0 && d.primaryMuscles.size() <= 30
+        && d.primaryMuscles.join('').size() <= 1000
+        && d.secondaryMuscles is list && d.secondaryMuscles.size() <= 30
+        && d.secondaryMuscles.join('').size() <= 1000
+        && d.tips is list && d.tips.size() <= 20 && d.tips.join('').size() <= 4000
+        && d.archived is bool;
+    }
+    match /sharedExercises/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && validSharedExercise(id);
+      allow update: if request.auth != null && resource.data.ownerUid == request.auth.uid && validSharedExercise(id);
+      allow delete: if false;
+    }
+
+    // Alles andere: kein Zugriff
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
