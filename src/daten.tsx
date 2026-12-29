@@ -76,9 +76,10 @@ const standardUebungen: Uebung[] = [
   ausdauer('laufband', 'Laufband'),
   ausdauer('velo', 'Velo'),
   ausdauer('rudergeraet', 'Rudergerät'),
-  kraft('chestpress', 'Chestpress', ['Brust'], ['Schultern', 'Trizeps']),
-  kraft('beinpresse', 'Beinpresse', ['Quadrizeps', 'Gesäss'], ['Beinbeuger', 'Waden']),
-  kraft('latzug', 'Latzug', ['Rücken'], ['Bizeps', 'Unterarme']),
+  // Ersetzt durch änderbare Übungen in Firestore, bleiben für bestehende Trainings und Vorlagen lesbar
+  { ...kraft('chestpress', 'Chestpress', ['Brust'], ['Schultern', 'Trizeps']), archiviert: true },
+  { ...kraft('beinpresse', 'Beinpresse', ['Quadrizeps', 'Gesäss'], ['Beinbeuger', 'Waden']), archiviert: true },
+  { ...kraft('latzug', 'Latzug', ['Rücken'], ['Bizeps', 'Unterarme']), archiviert: true },
 ]
 
 function ausdauer(id: string, name: string): Uebung {
