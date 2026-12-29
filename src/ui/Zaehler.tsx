@@ -27,6 +27,9 @@ export default function Zaehler(props: Props) {
   const { name, einheit, wert, onChange, onFertig, schritt, min = 0, max, basis, platzhalter, ganzzahl, fehlerhaft, fokus } = props
   const id = useId()
   const beimFokus = useRef(wert)
+  // Das Feld ist so breit wie sein Inhalt, damit die Einheit direkt daneben steht
+  const sichtbar = wert || platzhalter || '–'
+  const breite = [...sichtbar].reduce((summe, z) => summe + (z === '.' || z === ',' ? 0.6 : 1), 0.2)
 
   function aendern(richtung: 1 | -1) {
     // Der erste Tipp in ein leeres Feld übernimmt den Ausgangswert
@@ -38,10 +41,11 @@ export default function Zaehler(props: Props) {
   return (
     <div className="zaehler">
       <label htmlFor={id} className="zaehler-feld">
-        <span className="nur-vorlesen">{name}</span>
         <input
           id={id}
+          aria-label={name}
           className="zahl"
+          style={{ width: `${Math.max(breite, 2.2)}ch` }}
           type="text"
           inputMode={ganzzahl ? 'numeric' : 'decimal'}
           enterKeyHint="done"

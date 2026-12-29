@@ -1,0 +1,246 @@
+import { expect, fuelle, lies, test } from './hilfe'
+
+const taste = (name: string | RegExp) => ({ name, exact: typeof name === 'string' })
+
+test('Training mit 5 Übungen à 3 Sätzen: ein Tipp pro Satz, übersteht Neuladen und Funkloch', async ({ page, uid, context }) => {
+  await fuelle(uid)
+  await expect(page.getByRole('heading', { name: 'Ganzkörper' })).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.getByRole('button', taste('Training starten')).tap()
+
+  let tipps = 0
+  for (let u = 0; u < 5; u++) {
+    await expect(page.getByText(`Übung ${u + 1} von 5`)).toBeVisible()
+    await expect(page.getByText(/Letztes Mal/)).toContainText('3 × 10 à')
+    if (u === 1) {
+      // Mehr Gewicht im ersten Satz gilt auch für die folgenden offenen
+      await page.getByRole('button', taste('Satz 1: Gewicht in kg erhöhen')).tap()
+      await expect(page.getByLabel('Satz 3: Gewicht in kg', { exact: true })).toHaveValue('47.5')
+    }
+    if (u === 2) {
+      await context.setOffline(true)
+      await page.reload()
+      await expect(page.getByText('Übung 3 von 5')).toBeVisible()
+    }
+    for (const satz of [1, 2, 3]) {
+      const haken = page.getByRole('button', taste(`Satz ${satz} erledigt`))
+      await haken.tap()
+      await expect(haken).toHaveAttribute('aria-pressed', 'true')
+      // Muss ohne Scrollen erreichbar sein
+      await expect(haken).toBeInViewport({ ratio: 1 })
+      tipps++
+    }
+    if (u < 4) await page.getByRole('button', taste('Nächste Übung')).tap()
+  }
+  expect(tipps).toBe(15)
+
+  await page.reload()
+  await expect(page.getByRole('button', taste('Satz 3 erledigt'))).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', taste('Abschliessen')).tap()
+  await expect(page.getByRole('heading', { name: 'Neuer Bestwert' })).toBeVisible()
+  await expect(page.getByText('47.5 kg')).toBeVisible()
+  await expect(page.locator('.kennzahlen')).toContainText('15')
+
+  // Offline gespeichert, wird mit Netz übertragen
+  expect((await lies(`users/${uid}/trainings`)).length).toBe(12)
+  await context.setOffline(false)
+  await expect.poll(async () => (await lies(`users/${uid}/trainings`)).length, { timeout: 25_000 }).toBe(13)
+})
+
+test('Freies Training: Übung wählen, direkte Eingabe, Ausdauer, offene Sätze, verwerfen', async ({ page, uid }) => {
+  await fuelle(uid)
+  await page.getByRole('link', taste('Trainieren')).tap()
+  await page.getByRole('button', { name: /Freies Training/ }).tap()
+  await page.getByRole('button', taste('Übung hinzufügen')).tap()
+  await page.getByPlaceholder('Übung suchen').fill('legp')
+  await page.getByRole('button', { name: new RegExp(`Legpress ${uid.slice(0, 4)}`) }).tap()
+
+  const gewicht = page.getByLabel('Satz 1: Gewicht in kg', { exact: true })
+  await gewicht.fill('')
+  await page.getByRole('button', taste('Satz 1 erledigt')).tap()
+  await expect(page.getByRole('alert')).toContainText('Gewicht')
+  await gewicht.fill('110,5')
+  await gewicht.press('Enter')
+  await page.getByRole('button', taste('Satz 1 erledigt')).tap()
+  await page.getByText('Notiz', { exact: true }).tap()
+  await page.getByLabel(/Notiz zu/).fill('Sitz 4')
+
+  await page.getByRole('button', taste('Übung hinzufügen')).tap()
+  await page.getByRole('button', { name: /^Laufband/ }).tap()
+  await expect(page.getByLabel('Dauer in Minuten', { exact: true })).toHaveValue('20')
+  await page.getByRole('button', taste('Erledigt')).tap()
+
+  // Auf anderen Seiten bleibt das Training erreichbar
+  await page.getByRole('link', { name: /Training verlassen/ }).tap()
+  await page.getByRole('link', taste('Körper')).tap()
+  await page.getByRole('link', { name: /Training fortsetzen/ }).tap()
+
+  await page.getByRole('button', taste('Abschliessen')).tap()
+  await expect(page.getByRole('heading', { name: 'Noch nicht alles abgehakt' })).toBeVisible()
+  await page.getByRole('button', taste('Trotzdem abschliessen')).tap()
+  await page.getByRole('link', taste('Training ansehen')).tap()
+  await expect(page.getByText('1 × 10 à 110.5 kg')).toBeVisible()
+  await expect(page.getByText('«Sitz 4»')).toBeVisible()
+  await expect(page.getByText('20 min · 3.5 km')).toBeVisible()
+
+  await page.getByRole('link', taste('Trainieren')).tap()
+  await page.getByRole('button', { name: /Freies Training/ }).tap()
+  await page.getByRole('button', taste('Übersicht')).tap()
+  await page.getByRole('button', taste('Training verwerfen')).tap()
+  await page.getByRole('button', taste('Verwerfen')).tap()
+  await expect(page.getByRole('heading', { name: 'Trainieren' })).toBeVisible()
+  await page.getByRole('button', taste('Rückgängig')).tap()
+  await expect(page.getByText('Womit fängst du an?')).toBeVisible()
+})
+
+test('Vorlage: anlegen, sortieren, Warnung bei Verlassen, löschen und zurückholen', async ({ page, uid }) => {
+  await fuelle(uid)
+  const kurz = uid.slice(0, 4)
+  await page.getByRole('link', taste('Trainieren')).tap()
+  await page.getByRole('link', taste('Neue Vorlage')).tap()
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(page.getByRole('alert')).toContainText('Namen')
+  await page.getByLabel('Name').fill('Beine')
+  await page.getByRole('button', taste('Übungen hinzufügen')).tap()
+  await page.getByRole('button', taste('Beinbeuger')).tap()
+  await page.getByRole('button', { name: `Leg Curl ${kurz}` }).tap()
+  await page.getByRole('button', { name: `Legpress ${kurz}` }).tap()
+  await page.getByRole('button', taste('Fertig')).tap()
+  await page.getByRole('button', taste(`Legpress ${kurz} nach oben`)).tap()
+
+  await page.getByRole('link', taste('Zurück')).tap()
+  await page.getByRole('button', taste('Weiter bearbeiten')).tap()
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(page.getByText(`Legpress ${kurz}, Leg Curl ${kurz}`)).toBeVisible()
+
+  await page.getByRole('link', taste('Vorlage Beine bearbeiten')).tap()
+  await page.getByRole('button', taste('Vorlage löschen')).tap()
+  await expect(page.getByRole('heading', { name: 'Beine' })).toHaveCount(0)
+  await page.getByRole('button', taste('Rückgängig')).tap()
+  await expect(page.getByRole('heading', { name: 'Beine' })).toBeVisible()
+})
+
+test('Übung: anlegen, bearbeiten, löschen; fremde sind nicht änderbar', async ({ page, uid, browser }) => {
+  const name = `Rudern ${uid.slice(0, 6)}`
+  await page.getByRole('link', taste('Übungen')).tap()
+  await page.getByRole('button', taste('Neue Übung')).tap()
+  await page.getByLabel('Name').fill(name)
+  await page.getByRole('group', { name: 'Hauptmuskeln' }).getByRole('button', taste('Rücken')).tap()
+  await expect(page.getByRole('group', { name: 'Hilfsmuskeln' }).getByRole('button', taste('Rücken'))).toBeDisabled()
+  await page.getByLabel(/Anleitung/).fill('Rücken gerade')
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+  await expect(page.getByText('Rücken gerade')).toBeVisible()
+
+  const fremd = await (await browser.newContext()).newPage()
+  const { anmelden } = await import('./hilfe')
+  await fremd.goto('/')
+  await expect(fremd.getByRole('button', { name: 'Mit Google anmelden' })).toBeVisible()
+  await anmelden(fremd, `fremd${uid}`)
+  await fremd.getByRole('link', taste('Übungen')).click()
+  await fremd.getByRole('link', { name }).click()
+  await expect(fremd.getByText('Rücken gerade')).toBeVisible()
+  await expect(fremd.getByRole('button', taste('Bearbeiten'))).toHaveCount(0)
+
+  await page.getByRole('button', taste('Bearbeiten')).tap()
+  await page.getByLabel('Name').fill(`${name} neu`)
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(fremd.getByRole('heading', { name: `${name} neu` })).toBeVisible()
+  await page.getByRole('button', taste('Löschen')).tap()
+  await page.getByPlaceholder('Übung suchen').fill(name)
+  await expect(page.getByText('Keine passende Übung')).toBeVisible()
+  await page.getByRole('button', taste('Rückgängig')).tap()
+  await expect(page.getByRole('link', { name: `${name} neu` })).toBeVisible()
+})
+
+test('Körperwerte: erfassen, prüfen, ändern, löschen und zurückholen', async ({ page, uid }) => {
+  expect(uid).toBeTruthy()
+  await page.getByRole('link', taste('Körper')).tap()
+  await page.getByRole('button', taste('Werte erfassen')).tap()
+  const gewicht = page.getByLabel('Körpergewicht', { exact: true })
+  await expect(gewicht).toBeFocused()
+  await gewicht.fill('800')
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(page.getByRole('alert')).toContainText('zwischen 1 und 500')
+  await gewicht.fill('80,5')
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(page.getByRole('button', { name: /^Gewicht/ })).toContainText('80.5')
+
+  await page.getByRole('button', taste('Werte erfassen')).tap()
+  await expect(page.getByLabel('Körpergewicht', { exact: true })).toHaveAttribute('placeholder', '80.5')
+  await page.getByRole('button', taste('Vital')).tap()
+  await page.getByLabel('HRV von', { exact: true }).fill('40')
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(page.getByRole('alert')).toContainText('beide Werte')
+  await page.getByLabel('HRV bis', { exact: true }).fill('62')
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(page.getByRole('button', { name: /^HRV 40–62/ }).first()).toBeVisible()
+
+  await page.getByRole('button', { name: /80.5 kg/ }).last().tap()
+  await page.getByRole('button', taste('Körpergewicht verringern')).tap()
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(page.getByRole('button', { name: /^80.4 kg/ })).toBeVisible()
+  await page.getByRole('button', { name: /^80.4 kg/ }).tap()
+  await page.getByRole('button', taste('Löschen')).tap()
+  await expect(page.getByRole('button', { name: /^80.4 kg/ })).toHaveCount(0)
+  await page.getByRole('button', taste('Rückgängig')).tap()
+  await expect(page.getByRole('button', { name: /^80.4 kg/ })).toBeVisible()
+})
+
+test('Verlauf: Training bearbeiten, löschen und zurückholen; alte Adressen', async ({ page, uid }) => {
+  await fuelle(uid)
+  await page.goto('/trainings/verlauf')
+  await expect(page).toHaveURL('/verlauf')
+  await page.locator('.zeile').first().tap()
+  await page.getByRole('link', taste('Bearbeiten')).tap()
+  await page.getByLabel('Dauer (min)').fill('61')
+  await page.getByRole('button', { name: new RegExp(`^Chestpress`) }).first().tap()
+  await page.getByLabel('Satz 1: Gewicht in kg', { exact: true }).fill('60')
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(page.getByText('1 h 01 min')).toBeVisible()
+  // Eine Korrektur betrifft nur diesen Satz
+  await expect(page.getByText('1 × 10 à 60 kg, 2 × 10 à 40 kg')).toBeVisible()
+  await page.getByRole('button', taste('Löschen')).tap()
+  await expect(page.locator('.zeile')).toHaveCount(11)
+  await page.getByRole('button', taste('Rückgängig')).tap()
+  await expect(page.locator('.zeile')).toHaveCount(12)
+})
+
+test('Abmelden warnt bei laufendem Training und räumt das Gerät auf', async ({ page, uid }) => {
+  await fuelle(uid)
+  await expect(page.getByRole('heading', { name: 'Ganzkörper' })).toBeVisible()
+  await page.getByRole('button', taste('Training starten')).tap()
+  await page.getByRole('link', { name: /Training verlassen/ }).tap()
+  await page.getByRole('link', taste('Einstellungen')).tap()
+  await page.getByRole('button', taste('Abmelden')).tap()
+  await page.getByRole('button', taste('Abmelden und verwerfen')).tap()
+  await expect(page.getByRole('button', { name: 'Mit Google anmelden' })).toBeVisible()
+  // Die App lädt nach dem Aufräumen neu, darum wiederholt prüfen
+  await expect(async () => {
+    const reste = await page.evaluate(async () => [
+      ...Object.keys(localStorage).filter((k) => k.startsWith('laufendes')),
+      ...(await indexedDB.databases()).map((d) => d.name ?? '').filter((n) => n.startsWith('firestore/')),
+    ])
+    expect(reste).toEqual([])
+  }).toPass({ timeout: 10_000 })
+})
+
+test('Lehnt der Server das Training ab, geht es nicht verloren', async ({ page, uid }) => {
+  await fuelle(uid)
+  await expect(page.getByRole('heading', { name: 'Ganzkörper' })).toBeVisible()
+  await page.getByRole('button', taste('Training starten')).tap()
+  await page.getByRole('button', taste('Satz 1 erledigt')).tap()
+  // Ein zu langer Vorlagenname verstösst gegen die Regeln
+  await page.evaluate((schluessel) => {
+    const training = JSON.parse(localStorage.getItem(schluessel)!)
+    training.vorlage.name = 'x'.repeat(600)
+    localStorage.setItem(schluessel, JSON.stringify(training))
+  }, `laufendes-training-${uid}`)
+  await page.reload()
+  await page.getByRole('button', taste('Übersicht')).tap()
+  await page.getByRole('button', taste('Training abschliessen')).tap()
+  await page.getByRole('button', taste('Trotzdem abschliessen')).tap()
+  await expect(page.getByText(/Server hat das Training abgelehnt/)).toBeVisible()
+  await expect(page.getByRole('button', taste('Satz 1 erledigt'))).toHaveAttribute('aria-pressed', 'true')
+  expect((await lies(`users/${uid}/trainings`)).length).toBe(12)
+})

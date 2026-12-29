@@ -27,7 +27,7 @@ import Zaehler from '../../ui/Zaehler'
 type Offen = 'uebersicht' | 'wahl' | 'abschluss' | 'verwerfen' | null
 
 export default function Erfassen({ laufend }: { laufend: LaufendesTraining }) {
-  const { trainings, findeUebung, setLaufend, sichere } = useDaten()
+  const { trainings, findeUebung, setLaufend, schliesseAb } = useDaten()
   const melde = useMeldung()
   const navigate = useNavigate()
   const [offen, setOffen] = useState<Offen>(null)
@@ -38,7 +38,9 @@ export default function Erfassen({ laufend }: { laufend: LaufendesTraining }) {
   const letzte = index >= eintraege.length - 1
   const allesOffen = offeneSaetze(eintraege)
 
-  useEffect(() => window.scrollTo(0, 0), [index])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [index])
 
   // Jede Änderung landet sofort auf dem Gerät
   const aendern = (aenderung: Partial<LaufendesTraining>) =>
@@ -59,8 +61,7 @@ export default function Erfassen({ laufend }: { laufend: LaufendesTraining }) {
   }
 
   function speichern() {
-    const id = sichere('trainings', abgeschlossen(laufend))
-    setLaufend(null)
+    const id = schliesseAb(laufend, abgeschlossen(laufend), () => navigate('/trainieren', { replace: true }))
     navigate(`/trainieren/abschluss/${id}`, { replace: true })
   }
 

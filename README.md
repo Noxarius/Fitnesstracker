@@ -1,6 +1,6 @@
 # Fitnesstracker
 
-Grundgerüst mit Platzhalterseiten (React, TypeScript, Vite, nginx).
+Trainings, Übungen und Körperwerte erfassen, für das Handy gemacht (React, TypeScript, Vite, Firebase).
 
 ## Starten
 
@@ -20,6 +20,28 @@ Docker Compose scheitert, wenn das Terminal im Pfad mit kleinem `c:` geöffnet i
     npm install
     npm run dev
 
+Achtung: Auch lokal arbeitet die App mit der echten Datenbank und deren veröffentlichten Regeln.
+
+## Aufbau
+
+- `src/modell.ts`: Datentypen und Berechnungen, ohne Oberfläche und Datenbank
+- `src/daten.tsx`: Verbindung zu Firestore, `src/laufend.ts`: laufendes Training auf dem Gerät
+- `src/ui/`: wiederverwendete Bausteine, `src/pages/`: die Seiten, `src/styles.css`: Farben, Schriften, Aussehen
+
+## Tests
+
+    npm test            # Berechnungen, dauert Sekunden
+    npm run test:e2e    # Zugriffsregeln, Abläufe und Layout im Browser, braucht Docker
+
+`test:e2e` läuft gegen lokale Firebase-Emulatoren, nie gegen die echte Datenbank. Screenshots aller Seiten bei 360, 390,
+768 und 1280 px liegen danach in `tests/ergebnis/`.
+
+## Offline und Installation
+
+Die App lässt sich installieren (`vite-plugin-pwa`). Ein laufendes Training liegt im Browser, bis es abgeschlossen ist.
+Firestore hält eine Kopie der Daten auf dem Gerät und überträgt Änderungen, sobald wieder Netz da ist. Eine neue Version
+wird im Hintergrund geladen und gilt ab dem nächsten Öffnen.
+
 ## Anmeldung
 
 Die App ist nur mit Google-Anmeldung (Firebase Authentication) nutzbar; ohne Anmeldung sind nur Datenschutz und
@@ -28,7 +50,7 @@ Impressum erreichbar. Lokal immer `localhost` statt `127.0.0.1` öffnen, sonst l
 ## Daten (Firestore)
 
 - `uebungen`: für alle Angemeldeten sichtbar, ändern und löschen kann nur, wer sie erfasst hat. Gelöschte Übungen
-  werden nur ausgeblendet (`archiviert`). Die Standardübungen stehen fest in `src/daten.tsx`.
+  werden nur ausgeblendet (`archiviert`). Die Standardübungen stehen fest in `src/modell.ts`.
 - `users/{uid}/…`: `vorlagen`, `trainings`, `koerperwerte` und `vitalwerte`, nur für den jeweiligen Nutzer.
 
 Die Zugriffsregeln stehen in `firestore.rules` und gelten erst nach dem Veröffentlichen:
@@ -47,6 +69,3 @@ Die App läuft danach unter https://fitnesstracker-78e68.web.app. Die Firebase-K
 
 Datenschutz (`/datenschutz`) und Impressum (`/impressum`) liegen unter `src/pages/recht/`. Speichert die App
 neue Arten von Daten, muss die Datenschutzerklärung angepasst werden.
-
-`public/sw.js` meldet den Service Worker der früheren App in alten Browsern ab. Er kann entfernt
-werden, sobald niemand mehr die alte Version geöffnet hat (oder sobald die App einen eigenen Service Worker bekommt).

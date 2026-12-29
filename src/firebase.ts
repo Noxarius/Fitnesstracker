@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore'
+import { verbindeEmulator } from '../tests/emulator'
 import config from '../firebase-web-config.json'
 
 const app = initializeApp(config)
@@ -16,7 +17,4 @@ export const db = initializeFirestore(app, {
 })
 
 // Nur für die automatischen Tests (vite --mode emulator), fehlt im normalen Build
-if (import.meta.env.MODE === 'emulator') {
-  const { verbindeEmulator } = await import('../tests/emulator')
-  verbindeEmulator(auth, db)
-}
+if (import.meta.env.MODE === 'emulator') verbindeEmulator(auth, db)

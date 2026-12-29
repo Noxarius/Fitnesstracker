@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build"
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "test:e2e": "docker compose -f tests/compose.yaml run --rm --build e2e"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",

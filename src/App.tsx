@@ -24,7 +24,9 @@ import Impressum from './pages/recht/Impressum'
 export default function App() {
   const benutzer = useBenutzer()
   const { pathname } = useLocation()
-  useEffect(() => window.scrollTo(0, 0), [pathname])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
 
   if (benutzer === undefined) return <Laden />
 

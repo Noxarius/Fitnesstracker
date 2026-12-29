@@ -9,9 +9,11 @@ type Props = {
   onChange: (saetze: SatzEntwurf[]) => void
   // Mit Haken beim Trainieren, ohne in Vorlagen und beim Nachbearbeiten
   abhaken?: boolean
+  // Jeder Satz steht für sich, neue Werte gelten nicht für die folgenden
+  einzeln?: boolean
 }
 
-export default function Saetze({ saetze, onChange, abhaken }: Props) {
+export default function Saetze({ saetze, onChange, abhaken, einzeln }: Props) {
   const melde = useMeldung()
   // Fehler erst zeigen, wenn jemand abhaken wollte
   const [gezeigt, setGezeigt] = useState<number | null>(null)
@@ -24,7 +26,7 @@ export default function Saetze({ saetze, onChange, abhaken }: Props) {
   function uebernehmen(index: number, feld: 'wiederholungen' | 'gewicht', alt: string, neu: string) {
     onChange(
       saetze.map((s, i) =>
-        i === index || (i > index && !s.fertig && s[feld] === alt) ? { ...s, [feld]: neu } : s,
+        i === index || (!einzeln && i > index && !s.fertig && s[feld] === alt) ? { ...s, [feld]: neu } : s,
       ),
     )
   }
@@ -109,7 +111,7 @@ export default function Saetze({ saetze, onChange, abhaken }: Props) {
           disabled={saetze.length <= 1}
           onClick={() => {
             onChange(saetze.slice(0, -1))
-            melde(`Satz ${saetze.length} entfernt`)
+            melde(`Satz ${saetze.length} entfernt`, () => onChange(saetze))
           }}
         >
           <Icon name="minus" groesse={20} />

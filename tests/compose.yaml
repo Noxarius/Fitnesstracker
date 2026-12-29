@@ -1,0 +1,11 @@
+name: fitnesstracker-tests
+services:
+  e2e:
+    build:
+      context: ..
+      dockerfile: tests/Dockerfile
+    environment:
+      - SPEC
+    volumes:
+      # Screenshots und Fehlerberichte
+      - ./ergebnis:/app/tests/ergebnis

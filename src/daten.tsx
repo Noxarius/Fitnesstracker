@@ -66,6 +66,8 @@ type Daten = {
   starteTraining: (vorlage?: Vorlage, datum?: string) => void
   // Gilt sofort auf dem Gerät und wird übertragen, sobald das Netz da ist. Gibt die id zurück
   sichere: (sammlung: Sammlung, daten: object, id?: string) => string
+  // Speichert das Ergebnis und beendet das laufende Training. Lehnt der Server ab, läuft es weiter
+  schliesseAb: (training: LaufendesTraining, ergebnis: object, beiFehler: () => void) => string
   entferne: (sammlung: Exclude<Sammlung, 'uebungen'>, id: string) => void
 }
 
@@ -153,6 +155,18 @@ export function DatenProvider({ uid, children }: { uid: string; children: ReactN
     sichere: (sammlung, inhalt, id) => {
       const ziel = id ? doc(db, pfad(sammlung), id) : doc(collection(db, pfad(sammlung)))
       setDoc(ziel, inhalt).catch(fehlgeschlagen)
+      return ziel.id
+    },
+    schliesseAb: (training, ergebnis, beiFehler) => {
+      const ziel = doc(collection(db, pfad('trainings')))
+      setDoc(ziel, ergebnis).catch((e) => {
+        console.error(e)
+        // Ein inzwischen gestartetes Training nicht überschreiben
+        if (!ladeLaufend(uid)) setLaufend(training)
+        melde('Der Server hat das Training abgelehnt. Es ist noch da, versuche es später erneut.')
+        beiFehler()
+      })
+      setLaufend(null)
       return ziel.id
     },
     entferne: (sammlung, id) => {

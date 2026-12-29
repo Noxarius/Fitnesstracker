@@ -79,7 +79,7 @@ export default function Eintraege({ eintraege, onChange, datum }: Props) {
               {aufgeklappt && (
                 <div className="eintrag-offen">
                   {e.saetze.length > 0 ? (
-                    <Saetze saetze={e.saetze} onChange={(saetze) => aendern(e.uebungId, { saetze })} />
+                    <Saetze einzeln={datum !== undefined} saetze={e.saetze} onChange={(saetze) => aendern(e.uebungId, { saetze })} />
                   ) : (
                     hatInhalt && (
                       <div className="ausdauer">

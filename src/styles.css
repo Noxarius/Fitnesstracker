@@ -46,6 +46,7 @@ h3,
   font-stretch: 75%;
   font-weight: 750;
   line-height: 1.1;
+  word-spacing: 0.1em;
 }
 
 h1 {
@@ -780,7 +781,7 @@ textarea::placeholder {
 
 .blatt-fuss {
   position: sticky;
-  bottom: calc(-1 * var(--unten) - 20px);
+  bottom: 0;
   margin: 0 calc(-1 * var(--rand-x)) calc(-1 * var(--unten) - 20px);
   padding: 12px var(--rand-x) calc(var(--unten) + 16px);
   background: var(--flaeche);
@@ -989,9 +990,7 @@ textarea,
 }
 
 .zaehler-feld input {
-  flex: 0 1 auto;
-  width: 3.2ch;
-  min-width: 0;
+  flex: none;
   height: 52px;
   padding: 0;
   color: var(--text);
@@ -1000,13 +999,12 @@ textarea,
   border-radius: 8px;
   font-size: 2.125rem;
   text-align: right;
-  field-sizing: content;
 }
 
-/* Ohne field-sizing (ältere Browser) fixe Breite */
-@supports not (field-sizing: content) {
+/* Auf schmalen Geräten haben auch 102.5 kg Platz */
+@media (max-width: 379px) {
   .zaehler-feld input {
-    width: 4.2ch;
+    font-size: 1.875rem;
   }
 }
 
@@ -1068,7 +1066,7 @@ textarea,
   justify-content: center;
   min-height: 64px;
   padding: 0;
-  color: var(--text);
+  color: var(--text-2);
   background: transparent;
   border: 2px solid var(--rand);
   border-radius: 12px;
@@ -1493,7 +1491,7 @@ textarea,
 /* ---------- Körper ---------- */
 .messwerte {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px 12px;
 }
 
@@ -1509,6 +1507,12 @@ textarea,
   font: 0.875rem var(--lauftext);
   text-align: left;
   cursor: pointer;
+}
+
+@media (min-width: 600px) {
+  .messwerte button {
+    grid-column: span 1;
+  }
 }
 
 .messwerte button:first-child {
