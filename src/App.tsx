@@ -1,9 +1,12 @@
-import { Link, Navigate, NavLink, Route, Routes } from 'react-router'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { useBenutzer } from './anmeldung'
 import { DatenProvider } from './daten'
+import { MeldungProvider } from './ui/Meldung'
+import Navigation from './ui/Navigation'
+import { Laden } from './ui/Seite'
 import Login from './pages/Login'
 import Startseite from './pages/Startseite'
-import Trainings from './pages/trainings/Trainings'
 import Vorlagen from './pages/trainings/Vorlagen'
 import Trainieren from './pages/trainings/Trainieren'
 import Verlauf from './pages/trainings/Verlauf'
@@ -16,70 +19,46 @@ import Impressum from './pages/recht/Impressum'
 
 export default function App() {
   const benutzer = useBenutzer()
+  const { pathname } = useLocation()
+  useEffect(() => window.scrollTo(0, 0), [pathname])
 
-  if (benutzer === undefined) return <main>Wird geladen …</main>
+  if (benutzer === undefined) return <Laden />
 
   // Ohne Anmeldung sind nur Login, Datenschutz und Impressum erreichbar
   if (!benutzer) {
     return (
-      <>
-        <header>
-          <span className="logo">Fitnesstracker</span>
-          <nav aria-label="Hauptnavigation">
-            <NavLink to="/" end>Anmelden</NavLink>
-          </nav>
-        </header>
-        <main>
-          <Routes>
-            <Route path="/datenschutz" element={<Datenschutz />} />
-            <Route path="/impressum" element={<Impressum />} />
-            <Route path="*" element={<Login />} />
-          </Routes>
-        </main>
-        <Fusszeile />
-      </>
+      <Routes>
+        <Route path="/datenschutz" element={<main><Datenschutz /></main>} />
+        <Route path="/impressum" element={<main><Impressum /></main>} />
+        <Route path="*" element={<Login />} />
+      </Routes>
     )
   }
 
   return (
-    <DatenProvider key={benutzer.uid} uid={benutzer.uid}>
-      <header>
-        <span className="logo">Fitnesstracker</span>
-        <nav aria-label="Hauptnavigation">
-          <NavLink to="/" end>Startseite</NavLink>
-          <NavLink to="/trainings">Trainings</NavLink>
-          <NavLink to="/uebungen">Übungen</NavLink>
-          <NavLink to="/koerper">Körper</NavLink>
-          <NavLink to="/einstellungen">Einstellungen</NavLink>
-        </nav>
-      </header>
-      <main>
-        <Routes>
-          <Route path="/" element={<Startseite />} />
-          <Route path="/trainings" element={<Trainings />}>
-            <Route index element={<Navigate to="vorlagen" replace />} />
-            <Route path="vorlagen" element={<Vorlagen />} />
-            <Route path="trainieren" element={<Trainieren />} />
-            <Route path="verlauf" element={<Verlauf />} />
-          </Route>
-          <Route path="/uebungen" element={<Uebungen />} />
-          <Route path="/koerper" element={<Koerper />} />
-          <Route path="/einstellungen" element={<Einstellungen />} />
-          <Route path="/datenschutz" element={<Datenschutz />} />
-          <Route path="/impressum" element={<Impressum />} />
-          <Route path="*" element={<NichtGefunden />} />
-        </Routes>
-      </main>
-      <Fusszeile />
-    </DatenProvider>
-  )
-}
-
-function Fusszeile() {
-  return (
-    <footer>
-      <Link to="/datenschutz">Datenschutz</Link>
-      <Link to="/impressum">Impressum</Link>
-    </footer>
+    <MeldungProvider>
+      <DatenProvider key={benutzer.uid} uid={benutzer.uid}>
+        <div className="rahmen">
+          <Navigation />
+          <main>
+            <Routes>
+              <Route path="/" element={<Startseite />} />
+              <Route path="/verlauf" element={<Verlauf />} />
+              <Route path="/trainieren" element={<Trainieren />} />
+              <Route path="/trainieren/vorlagen" element={<Vorlagen />} />
+              <Route path="/uebungen" element={<Uebungen />} />
+              <Route path="/koerper" element={<Koerper />} />
+              <Route path="/einstellungen" element={<Einstellungen />} />
+              <Route path="/datenschutz" element={<Datenschutz />} />
+              <Route path="/impressum" element={<Impressum />} />
+              {/* Adressen aus der ersten Version */}
+              <Route path="/trainings/verlauf" element={<Navigate to="/verlauf" replace />} />
+              <Route path="/trainings/*" element={<Navigate to="/trainieren" replace />} />
+              <Route path="*" element={<NichtGefunden />} />
+            </Routes>
+          </main>
+        </div>
+      </DatenProvider>
+    </MeldungProvider>
   )
 }

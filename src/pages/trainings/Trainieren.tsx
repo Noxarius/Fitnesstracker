@@ -39,7 +39,7 @@ export default function Trainieren() {
       <h2>Training starten</h2>
       {gespeichert && (
         <p role="status">
-          Training gespeichert. <Link to="/trainings/verlauf">Zum Verlauf</Link>
+          Training gespeichert. <Link to="/verlauf">Zum Verlauf</Link>
         </p>
       )}
       <form onSubmit={starten}>
