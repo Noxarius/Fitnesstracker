@@ -1201,3 +1201,89 @@ textarea,
     height: 24rem;
   }
 }
+
+/* ---------- Start ---------- */
+.start-kopf .kopf-foto {
+  height: min(52dvh, 24rem);
+}
+
+.start-kopf .kopf-text {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.start-kopf h1 {
+  font-size: 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+.abschnitt {
+  margin-top: 32px;
+}
+
+.abschnitt > h2 {
+  margin-bottom: 8px;
+}
+
+.woche {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.woche li > * {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  padding: 4px 0;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.woche-tag {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  font-size: 1.25rem;
+}
+
+.woche [aria-current] .woche-tag {
+  color: var(--text);
+  border-color: var(--rand);
+}
+
+.woche .trainiert .woche-tag {
+  color: #fff;
+  background: var(--akzent);
+}
+
+.woche .trainiert[aria-current] .woche-tag {
+  border-color: var(--text);
+}
+
+.gross-zahl {
+  font-size: 2.75rem;
+  white-space: nowrap;
+}
+
+.gross-zahl small {
+  color: var(--text-2);
+  font: 500 1rem var(--lauftext);
+}
+
+.training-tag {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  width: 40px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.training-tag .zahl {
+  color: var(--text);
+  font-size: 1.75rem;
+}

@@ -300,6 +300,53 @@ export function heute(jetzt = new Date()) {
   return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`
 }
 
+const tag = 24 * 60 * 60 * 1000
+
+// Mittag vermeidet Verschiebungen durch Sommerzeit
+export function alsDate(datum: string) {
+  return new Date(`${datum}T12:00:00`)
+}
+
+// Montag bis Sonntag der Woche, in der das Datum liegt
+export function wochentage(datum: string) {
+  const mittag = alsDate(datum)
+  const seitMontag = (mittag.getDay() + 6) % 7
+  return Array.from({ length: 7 }, (_, i) => heute(new Date(mittag.getTime() + (i - seitMontag) * tag)))
+}
+
+export function formatWochentag(datum: string, form: 'short' | 'long' = 'short') {
+  return alsDate(datum).toLocaleDateString('de-CH', { weekday: form })
+}
+
+export function formatMonat(datum: string) {
+  return alsDate(datum).toLocaleDateString('de-CH', { month: 'long', year: 'numeric' })
+}
+
+export type Messpunkt = { datum: string; wert: number }
+
+// Alle eingetragenen Werte eines Felds, älteste zuerst
+export function werteVon<T>(messungen: Messung<T>[], feld: keyof T): Messpunkt[] {
+  return messungen.flatMap((m) => {
+    const wert = m[feld]
+    return typeof wert === 'number' ? [{ datum: m.datum, wert }] : []
+  })
+}
+
+// Veränderung gegenüber dem ältesten Wert der 30 Tage vor dem letzten
+export function trend(punkte: Messpunkt[]) {
+  const letzter = punkte.at(-1)
+  if (!letzter) return null
+  const grenze = heute(new Date(alsDate(letzter.datum).getTime() - 30 * tag))
+  const erster = punkte.find((p) => p.datum >= grenze)!
+  if (erster === letzter) return null
+  return { differenz: Math.round((letzter.wert - erster.wert) * 100) / 100, seit: erster.datum }
+}
+
+export function formatDifferenz(differenz: number, einheit: string) {
+  const vorzeichen = differenz > 0 ? '+' : differenz < 0 ? '−' : '±'
+  return `${vorzeichen}${Math.abs(differenz).toLocaleString('de-CH')} ${einheit}`
+}
+
 export function formatDatum(datum: string) {
   const [jahr, monat, tag] = datum.split('-')
   return `${tag}.${monat}.${jahr}`

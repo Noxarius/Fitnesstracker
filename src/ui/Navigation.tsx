@@ -18,7 +18,7 @@ export default function Navigation() {
 
   return (
     <div className="navigation">
-      {laufend && (
+      {laufend && pathname !== '/' && (
         <Link to="/trainieren" className="fortsetzen">
           <span className="fortsetzen-punkt" />
           <span>
