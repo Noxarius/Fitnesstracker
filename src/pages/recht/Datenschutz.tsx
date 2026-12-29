@@ -16,7 +16,7 @@ export default function Datenschutz() {
 
       <h2>Deine Trainingsdaten</h2>
       <p>
-        Vorlagen, Trainings mit Notizen sowie Körper- und Vitalwerte, die du in der App erfasst, werden in der Datenbank
+        Vorlagen, Trainings mit Notizen, Trainingsziele sowie Körper- und Vitalwerte, die du in der App erfasst, werden in der Datenbank
         Cloud Firestore von Google in Rechenzentren in der EU gespeichert und deinem Benutzerkonto zugeordnet. Andere Nutzer
         können sie nicht sehen; als Betreiber habe ich technisch Zugriff auf die Datenbank. Sie dienen allein dazu, dir dein
         Training anzuzeigen (Art. 6 Abs. 1 lit. b DSGVO).
@@ -35,7 +35,7 @@ export default function Datenschutz() {
         Übungen, die du erfasst, sind für alle angemeldeten Nutzer sichtbar, zusammen mit deiner Benutzerkennung, aber ohne
         Namen oder E-Mail-Adresse. Trag dort keine persönlichen Angaben ein. Löschst du eine Übung, ist sie nicht mehr
         wählbar, bleibt aber gespeichert, damit bestehende Trainings anderer Nutzer vollständig bleiben. Alle übrigen Daten
-        kannst du in der App jederzeit ändern und löschen; sonst bleiben sie gespeichert, bis du die Löschung deines Kontos
+        kannst du in der App jederzeit ändern und löschen, Trainings, Körper- und Vitalwerte zudem als Datei sichern; sonst bleiben sie gespeichert, bis du die Löschung deines Kontos
         verlangst.
       </p>
 

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { heute, parseZahl, satzProblem, useDaten, zuEintrag, zuEntwurf, type Training } from '../../daten'
+import { heute, satzProblem, useDaten, zuEintrag, zuEntwurf, type Training } from '../../daten'
 import Eintraege from '../../ui/Eintraege'
 import Icon from '../../ui/Icon'
 import { useMeldung } from '../../ui/Meldung'
@@ -20,7 +20,6 @@ function Formular({ training }: { training: Training }) {
   const melde = useMeldung()
   const navigate = useNavigate()
   const [datum, setDatum] = useState(training.datum)
-  const [dauer, setDauer] = useState(training.dauerMin === undefined ? '' : String(training.dauerMin))
   const [eintraege, setEintraege] = useState(() => training.eintraege.map(zuEntwurf))
   const [geaendert, setGeaendert] = useState(false)
   const [fehler, setFehler] = useState('')
@@ -33,8 +32,6 @@ function Formular({ training }: { training: Training }) {
       const problem = e.saetze.map(satzProblem).find(Boolean)
       if (problem) return `${findeUebung(e.uebungId).name}: ${problem}`
     }
-    const minuten = parseZahl(dauer)
-    if (dauer.trim() && (minuten === null || minuten > 1440)) return 'Dauer: Trag höchstens 1440 Minuten ein.'
     return ''
   }
 
@@ -44,11 +41,7 @@ function Formular({ training }: { training: Training }) {
     setFehler(problem)
     if (problem) return
     const { id, ...rest } = training
-    sichere(
-      'trainings',
-      { ...rest, datum, dauerMin: parseZahl(dauer) ?? undefined, eintraege: eintraege.map(zuEintrag) },
-      id,
-    )
+    sichere('trainings', { ...rest, datum, eintraege: eintraege.map(zuEintrag) }, id)
     freigeben()
     melde('Training gespeichert')
     navigate(ziel, { replace: true })
@@ -61,30 +54,16 @@ function Formular({ training }: { training: Training }) {
       noValidate
     >
       <Unterkopf titel="Training bearbeiten" zurueck={ziel} />
-      <div className="feld-paar">
-        <label className="feld">
-          <span>Datum</span>
-          <input
-            className="eingabe"
-            type="date"
-            max={heute()}
-            value={datum}
-            onChange={(event) => setDatum(event.target.value || training.datum)}
-          />
-        </label>
-        <label className="feld">
-          <span>Dauer (min)</span>
-          <input
-            className="eingabe"
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
-            value={dauer}
-            onChange={(event) => setDauer(event.target.value)}
-          />
-        </label>
-      </div>
+      <label className="feld">
+        <span>Datum</span>
+        <input
+          className="eingabe"
+          type="date"
+          max={heute()}
+          value={datum}
+          onChange={(event) => setDatum(event.target.value || training.datum)}
+        />
+      </label>
       <Eintraege
         datum={datum}
         eintraege={eintraege}

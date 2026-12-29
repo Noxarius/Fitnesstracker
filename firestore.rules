@@ -5,9 +5,12 @@ rules_version = '2';
 //
 // uebungen/{id}:                 name, kategorie, hauptmuskeln, hilfsmuskeln, ownerUid, archiviert, anleitung?
 // users/{uid}/vorlagen/{id}:     name, eintraege
-// users/{uid}/trainings/{id}:    datum, erstelltAm, eintraege, vorlage? { id, name }, dauerMin?
+// users/{uid}/trainings/{id}:    datum, erstelltAm, eintraege, vorlage? { id, name }
+//                                (dauerMin: Trainingsdauer aus älteren Versionen, wird nicht mehr erfasst)
 // users/{uid}/koerperwerte/{id}: datum, erstelltAm, gewicht, fettanteil, muskelanteil (Zahl oder null)
 // users/{uid}/vitalwerte/{id}:   datum, erstelltAm, ruhepuls, hrvVon, hrvBis (Zahl oder null)
+// users/{uid}/ziele/{uebungId}:  von, bis (Wiederholungen), schritt (kg)
+// users/{uid}/ziele/allgemein:   wochenziel (Zahl oder null), pauseSek
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner(uid) {
@@ -82,6 +85,19 @@ service cloud.firestore {
         && istWert(d.hrvBis, 1, 500);
     }
 
+    function istUebungsziel(d) {
+      return hatFelder(d, ['von', 'bis', 'schritt'], [])
+        && d.von is int && d.von >= 1
+        && d.bis is int && d.bis >= d.von && d.bis <= 100
+        && d.schritt is number && d.schritt > 0 && d.schritt <= 100;
+    }
+
+    function istTrainingsziele(d) {
+      return hatFelder(d, ['wochenziel', 'pauseSek'], [])
+        && istWert(d.wochenziel, 1, 7)
+        && d.pauseSek is number && d.pauseSek >= 0 && d.pauseSek <= 600;
+    }
+
     match /uebungen/{id} {
       allow read: if request.auth != null;
       // «standard-…» sind die Übungen, die fest zur App gehören
@@ -108,6 +124,11 @@ service cloud.firestore {
       match /vitalwerte/{id} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && istVitalwerte(request.resource.data);
+      }
+      match /ziele/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && (id == 'allgemein' ? istTrainingsziele(request.resource.data) : istUebungsziel(request.resource.data));
       }
     }
 

@@ -41,8 +41,6 @@ export type Training = {
   id: string
   datum: string
   erstelltAm: number
-  // Fehlt bei älteren und nachgetragenen Trainings
-  dauerMin?: number
   vorlage?: VorlagenVerweis
   eintraege: Eintrag[]
 }
@@ -79,7 +77,6 @@ export type TrainingEntwurf = {
   id?: string
   datum: string
   erstelltAm?: number
-  dauerMin?: number
   vorlage?: VorlagenVerweis
   eintraege: EintragEntwurf[]
 }
@@ -94,7 +91,17 @@ export type LaufendesTraining = {
   // Übung im Fokus
   index: number
   eintraege: EintragEntwurf[]
+  // Zeitstempel in ms, wann die Satzpause endet, und ihre ganze Länge
+  pause?: { ende: number; sekunden: number }
 }
+
+// Persönliches Ziel für eine Kraftübung
+export type Uebungsziel = { von: number; bis: number; schritt: number }
+export const standardZiel: Uebungsziel = { von: 8, bis: 12, schritt: 2.5 }
+
+// pauseSek 0: kein Pausentimer
+export type Trainingsziele = { wochenziel: number | null; pauseSek: number }
+export const standardZiele: Trainingsziele = { wochenziel: null, pauseSek: 90 }
 
 // Gehören fest zur App und stehen immer allen zur Verfügung
 export const standardUebungen: Uebung[] = [
@@ -244,21 +251,56 @@ export function istErledigt(eintrag: EintragEntwurf) {
   return offeneSaetze([eintrag]) === 0
 }
 
-// Nur Abgehaktes zählt. Die Dauer reicht bis zur letzten Eingabe, nicht bis zum Abschliessen
+// Nur Abgehaktes zählt
 export function abgeschlossen(laufend: LaufendesTraining): Omit<Training, 'id'> {
   const eintraege = laufend.eintraege
     .map((e) => ({ ...e, saetze: e.saetze.filter(satzErledigt) }))
     .filter((e) => e.saetze.length > 0 || e.fertig)
     .map(zuEintrag)
-  const minuten = Math.max(1, Math.round((laufend.zuletzt - laufend.start) / 60000))
   return {
     datum: laufend.datum,
     erstelltAm: laufend.zuletzt,
-    // Bei nachgetragenen Trainings sagt die Uhr nichts aus
-    dauerMin: laufend.datum === heute(new Date(laufend.start)) ? Math.min(minuten, 1440) : undefined,
     vorlage: laufend.vorlage,
     eintraege,
   }
+}
+
+// Nachgetragene Trainings brauchen weder Vorschlag noch Pausentimer
+export function istNachgetragen(laufend: LaufendesTraining) {
+  return laufend.datum !== heute(new Date(laufend.start))
+}
+
+// Alle Arbeitssätze am oberen Ende des Bereichs: mehr Gewicht. Sonst gleiches Gewicht, mehr Wiederholungen
+export function steigerung(letzte: Satz[], ziel: Uebungsziel) {
+  if (letzte.length === 0) return null
+  const zuletzt = Math.max(...letzte.map((s) => s.gewicht))
+  // Leichtere Sätze davor sind Aufwärmsätze, leichtere danach zeigen, dass es zu schwer wurde
+  const arbeitssaetze = letzte.slice(letzte.findIndex((s) => s.gewicht === zuletzt))
+  if (arbeitssaetze.every((s) => s.wiederholungen >= ziel.bis)) {
+    const gewicht = Math.min(1000, Math.round((zuletzt + ziel.schritt) * 100) / 100)
+    return { zuletzt, gewicht, von: ziel.von, bis: ziel.bis }
+  }
+  const wenigste = Math.min(...arbeitssaetze.filter((s) => s.gewicht === zuletzt).map((s) => s.wiederholungen))
+  return { zuletzt, gewicht: zuletzt, von: Math.min(ziel.bis, Math.max(ziel.von, wenigste + 1)), bis: ziel.bis }
+}
+
+export type Steigerung = NonNullable<ReturnType<typeof steigerung>>
+
+// Setzt den Vorschlag in die offenen Arbeitssätze ein, Aufwärmsätze bleiben
+export function mitSteigerung(saetze: SatzEntwurf[], { zuletzt, gewicht, von }: Steigerung): SatzEntwurf[] {
+  const wieLetztesMal = (s: SatzEntwurf) => parseZahl(s.gewicht) === zuletzt
+  const nurArbeitssaetze = saetze.some((s) => !s.fertig && wieLetztesMal(s))
+  return saetze.map((s) =>
+    s.fertig || (nurArbeitssaetze && !wieLetztesMal(s)) ? s : { ...s, gewicht: String(gewicht), wiederholungen: String(von) },
+  )
+}
+
+export function formatZiel({ von, bis }: { von: number; bis: number }) {
+  return von === bis ? String(bis) : `${von}–${bis}`
+}
+
+export function formatPause(sekunden: number) {
+  return `${Math.floor(sekunden / 60)}:${String(sekunden % 60).padStart(2, '0')}`
 }
 
 export type Bestwert = { uebungId: string; gewicht: number; vorher: number }
@@ -311,6 +353,22 @@ export function uebungsWerte(trainings: Training[], uebungId: string, groesse: M
       return wert ? [{ datum: t.datum, wert }] : []
     }),
   )
+}
+
+// Sätze pro Muskelgruppe: als Hauptmuskel ganz gezählt, als Hilfsmuskel halb
+export function muskelSaetze(trainings: Training[], findeUebung: (id: string) => Uebung) {
+  const summe = new Map<Muskelgruppe, number>()
+  for (const { uebungId, saetze = [] } of trainings.flatMap((t) => t.eintraege)) {
+    if (saetze.length === 0) continue
+    const { hauptmuskeln, hilfsmuskeln } = findeUebung(uebungId)
+    for (const m of hauptmuskeln) summe.set(m, (summe.get(m) ?? 0) + saetze.length)
+    for (const m of hilfsmuskeln) summe.set(m, (summe.get(m) ?? 0) + saetze.length / 2)
+  }
+  return summe
+}
+
+export function vorTagen(tage: number, jetzt = new Date()) {
+  return heute(new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate() - tage, 12))
 }
 
 export function heute(jetzt = new Date()) {

@@ -7,12 +7,16 @@ import {
   heute,
   nachDatum,
   nachName,
+  standardZiel,
+  standardZiele,
   standardUebungen,
   type Koerperwerte,
   type LaufendesTraining,
   type Messung,
   type Training,
+  type Trainingsziele,
   type Uebung,
+  type Uebungsziel,
   type Vitalwerte,
   type Vorlage,
 } from './modell'
@@ -47,7 +51,7 @@ function useSammlung<T>(pfad: string) {
 }
 
 // Persönliche Daten liegen unter users/{uid}, Übungen gemeinsam für alle
-type Sammlung = 'uebungen' | 'vorlagen' | 'trainings' | 'koerperwerte' | 'vitalwerte'
+type Sammlung = 'uebungen' | 'vorlagen' | 'trainings' | 'koerperwerte' | 'vitalwerte' | 'ziele'
 
 type Daten = {
   uid: string
@@ -61,6 +65,9 @@ type Daten = {
   trainings: Training[]
   koerperwerte: Messung<Koerperwerte>[]
   vitalwerte: Messung<Vitalwerte>[]
+  // Ohne eigene Einstellung gelten Standardwerte
+  zielFuer: (uebungId: string) => Uebungsziel
+  ziele: Trainingsziele
   laufend: LaufendesTraining | null
   setLaufend: (training: LaufendesTraining | null) => void
   starteTraining: (vorlage?: Vorlage, datum?: string) => void
@@ -82,6 +89,8 @@ export function DatenProvider({ uid, children }: { uid: string; children: ReactN
   const trainings = useSammlung<Training>(pfad('trainings'))
   const koerperwerte = useSammlung<Messung<Koerperwerte>>(pfad('koerperwerte'))
   const vitalwerte = useSammlung<Messung<Vitalwerte>>(pfad('vitalwerte'))
+  // Hält den Start nicht auf und darf fehlen, dann gelten die Standardwerte
+  const ziele = useSammlung<{ id: string } & (Uebungsziel | Trainingsziele)>(pfad('ziele'))
   const [laufend, setLaufendZustand] = useState(() => ladeLaufend(uid))
 
   // Ein zweiter Tab soll keinen veralteten Stand zurückschreiben
@@ -139,6 +148,8 @@ export function DatenProvider({ uid, children }: { uid: string; children: ReactN
     trainings: sortierteTrainings,
     koerperwerte: koerperwerte.daten.toSorted(nachDatum),
     vitalwerte: vitalwerte.daten.toSorted(nachDatum),
+    zielFuer: (uebungId) => (ziele.daten?.find((z) => z.id === uebungId) as Uebungsziel | undefined) ?? standardZiel,
+    ziele: (ziele.daten?.find((z) => z.id === 'allgemein') as Trainingsziele | undefined) ?? standardZiele,
     laufend,
     setLaufend,
     starteTraining: (vorlage, datum = heute()) => {

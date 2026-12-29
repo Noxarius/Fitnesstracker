@@ -2,7 +2,6 @@ import { Link, useNavigate, useParams } from 'react-router'
 import {
   anzahlSaetze,
   formatDatum,
-  formatDauer,
   formatEintrag,
   formatWochentag,
   neueBestwerte,
@@ -37,10 +36,6 @@ export default function TrainingSeite() {
         {formatWochentag(training.datum, 'long')}, {formatDatum(training.datum)}
       </p>
       <dl className="kennzahlen abschnitt">
-        <div>
-          <dt>Dauer</dt>
-          <dd className="zahl">{training.dauerMin === undefined ? '–' : formatDauer(training.dauerMin)}</dd>
-        </div>
         <div>
           <dt>Übungen</dt>
           <dd className="zahl">{training.eintraege.length}</dd>

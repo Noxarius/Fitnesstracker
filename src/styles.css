@@ -934,7 +934,7 @@ textarea,
 }
 
 .letztes-mal {
-  margin: 6px 0 14px;
+  margin: 6px 0 10px;
   color: var(--text-2);
 }
 
@@ -945,6 +945,36 @@ textarea,
 
 .letztes-mal .neben {
   display: block;
+}
+
+.vorschlag {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 48px;
+  margin-bottom: 8px;
+}
+
+.vorschlag > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--akzent);
+}
+
+.vorschlag > p > strong,
+.vorschlag > p > small {
+  display: block;
+}
+
+.vorschlag > p > small {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.vorschlag > .knopf {
+  padding: 0 14px;
 }
 
 .satz-zeile {
@@ -1127,25 +1157,75 @@ textarea,
   border-top: 1px solid var(--linie);
 }
 
-.erfassen-fuss > div {
+.erfassen-knoepfe,
+.pause {
   display: flex;
   gap: 10px;
   max-width: 41rem;
   margin: 0 auto;
 }
 
-.erfassen-fuss .knopf {
+.erfassen-knoepfe .knopf {
   min-width: 60px;
   min-height: 60px;
 }
 
-.erfassen-fuss .knopf:last-child {
+.erfassen-knoepfe .knopf:last-child {
   flex: 1;
 }
 
 .knopf-gross {
   min-height: 60px;
   font-size: 1.125rem;
+}
+
+.pause {
+  position: relative;
+  align-items: center;
+  min-height: 48px;
+  margin-top: -10px;
+  margin-bottom: 4px;
+}
+
+.pause > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--akzent);
+  transform-origin: left;
+}
+
+.pause-text {
+  flex: 1;
+}
+
+.pause .zahl {
+  margin-left: 6px;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.titel-zeile {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.titel-zeile a {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 48px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.feld-titel {
+  margin: 14px 0 8px;
+  font: 600 1rem var(--lauftext);
 }
 
 /* ---------- Abschluss und Kennzahlen ---------- */
@@ -1163,9 +1243,9 @@ textarea,
 
 .kennzahlen {
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  gap: 12px;
-  justify-content: space-between;
+  grid-auto-flow: column;
+  gap: 48px;
+  justify-content: start;
   margin: 0;
   padding: 0;
   border: 0;
@@ -1606,12 +1686,6 @@ textarea,
   font-weight: 600;
 }
 
-.feld-paar {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: 10px;
-}
-
 /* ---------- Login, Einstellungen, Rechtliches ---------- */
 .login {
   position: relative;
@@ -1714,4 +1788,95 @@ body > #root > main:has(.recht) {
 .recht address {
   margin: 0 0 12px;
   font-style: normal;
+}
+
+/* ---------- Muskelkarte ---------- */
+.stufe-1 {
+  --stufe: #8a3136;
+}
+
+.stufe-2 {
+  --stufe: #b72a30;
+}
+
+.stufe-3 {
+  --stufe: var(--akzent);
+}
+
+.koerperkarte {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  max-width: 21rem;
+  margin: 16px auto;
+}
+
+.koerperkarte figure {
+  margin: 0;
+}
+
+.koerperkarte svg {
+  display: block;
+  width: 100%;
+}
+
+.koerperkarte polygon {
+  fill: var(--stufe, #46464b);
+  transition: fill var(--zeit);
+}
+
+.koerperkarte figcaption {
+  margin-top: 6px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.legende::before {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  background: var(--stufe);
+  border-radius: 2px;
+  content: '';
+}
+
+.muskeln {
+  display: grid;
+  gap: 8px 40px;
+  align-items: center;
+}
+
+.muskeln ul {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.muskeln li {
+  display: grid;
+  grid-template-columns: 6rem 1fr 2.75rem;
+  gap: 12px;
+  align-items: center;
+}
+
+.muskel-balken i {
+  display: block;
+  height: 8px;
+  background: var(--stufe);
+  border-radius: 0 4px 4px 0;
+}
+
+.muskel-wert {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@media (min-width: 700px) {
+  .muskeln {
+    grid-template-columns: 1fr 1fr;
+  }
 }

@@ -1,18 +1,21 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { formatDatum, formatEintrag, formatGewicht, hoechstesGewicht, mehrzahl, uebungsWerte, useDaten } from '../../daten'
+import { formatDatum, formatEintrag, formatGewicht, hoechstesGewicht, formatZiel, mehrzahl, uebungsWerte, useDaten } from '../../daten'
 import Icon from '../../ui/Icon'
+import Koerperkarte, { type Stufe } from '../../ui/Koerperkarte'
 import Kurve from '../../ui/Kurve'
 import { useMeldung } from '../../ui/Meldung'
 import { Unterkopf } from '../../ui/Seite'
+import ZielBlatt from '../../ui/ZielBlatt'
 import NichtGefunden from '../NichtGefunden'
 import UebungBlatt from './UebungBlatt'
 
 export default function UebungSeite() {
   const { id = '' } = useParams()
-  const { uid, trainings, findeUebung, sichere } = useDaten()
+  const { uid, trainings, findeUebung, sichere, zielFuer } = useDaten()
   const melde = useMeldung()
   const navigate = useNavigate()
+  const [einstellen, setEinstellen] = useState(false)
   const [bearbeiten, setBearbeiten] = useState(false)
 
   const uebung = findeUebung(id)
@@ -24,6 +27,11 @@ export default function UebungSeite() {
   const eigene = uebung.ownerUid === uid && !uebung.archiviert
   const bestwert = hoechstesGewicht(verlauf)
   const ausdauer = uebung.kategorie === 'Ausdauer'
+  const ziel = zielFuer(id)
+  const stufen: Record<string, Stufe> = Object.fromEntries([
+    ...uebung.hilfsmuskeln.map((m) => [m, 1]),
+    ...uebung.hauptmuskeln.map((m) => [m, 3]),
+  ])
   const punkte = uebungsWerte(trainings, id, ausdauer ? 'dauer' : 'gewicht')
 
   // Nur ausblenden, damit bestehende Trainings die Übung behalten
@@ -38,22 +46,37 @@ export default function UebungSeite() {
     <>
       <Unterkopf titel={uebung.name} zurueck="/uebungen" />
       {uebung.archiviert && <p className="neben">Diese Übung ist nicht mehr wählbar.</p>}
+      {uebung.hauptmuskeln.length > 0 && <Koerperkarte stufen={stufen} titel="Beanspruchte Muskeln, unten aufgelistet" />}
       <dl className="angaben">
         <dt>Kategorie</dt>
         <dd>{uebung.kategorie}</dd>
         {uebung.hauptmuskeln.length > 0 && (
           <>
-            <dt>Hauptmuskeln</dt>
+            <dt className="legende stufe-3">Hauptmuskeln</dt>
             <dd>{uebung.hauptmuskeln.join(', ')}</dd>
           </>
         )}
         {uebung.hilfsmuskeln.length > 0 && (
           <>
-            <dt>Hilfsmuskeln</dt>
+            <dt className="legende stufe-1">Hilfsmuskeln</dt>
             <dd>{uebung.hilfsmuskeln.join(', ')}</dd>
           </>
         )}
+        {!ausdauer && (
+          <>
+            <dt>Ziel</dt>
+            <dd>
+              {formatZiel(ziel)} Wdh., dann {formatGewicht(ziel.schritt)} mehr
+            </dd>
+          </>
+        )}
       </dl>
+      {!ausdauer && !uebung.archiviert && (
+        <button type="button" className="knopf abstand" onClick={() => setEinstellen(true)}>
+          Ziel einstellen
+        </button>
+      )}
+      {einstellen && <ZielBlatt uebungId={id} onSchliessen={() => setEinstellen(false)} />}
 
       <section className="abschnitt">
         <h2>Verlauf</h2>

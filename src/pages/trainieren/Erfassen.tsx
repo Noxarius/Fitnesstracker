@@ -8,6 +8,7 @@ import {
   formatGewicht,
   hoechstesGewicht,
   istErledigt,
+  istNachgetragen,
   letztesMal,
   mehrzahl,
   neuerEintrag,
@@ -20,14 +21,16 @@ import {
 import Blatt from '../../ui/Blatt'
 import Icon from '../../ui/Icon'
 import { useMeldung } from '../../ui/Meldung'
+import Pause from '../../ui/Pause'
 import Saetze from '../../ui/Saetze'
 import UebungsWahl from '../../ui/UebungsWahl'
+import Vorschlag from '../../ui/Vorschlag'
 import Zaehler from '../../ui/Zaehler'
 
 type Offen = 'uebersicht' | 'wahl' | 'abschluss' | 'verwerfen' | null
 
 export default function Erfassen({ laufend }: { laufend: LaufendesTraining }) {
-  const { trainings, findeUebung, setLaufend, schliesseAb } = useDaten()
+  const { trainings, findeUebung, setLaufend, schliesseAb, ziele } = useDaten()
   const melde = useMeldung()
   const navigate = useNavigate()
   const [offen, setOffen] = useState<Offen>(null)
@@ -48,7 +51,18 @@ export default function Erfassen({ laufend }: { laufend: LaufendesTraining }) {
   const gehe = (neu: number) => setLaufend({ ...laufend, index: neu })
 
   function eintragAendern(aenderung: Partial<EintragEntwurf>) {
-    aendern({ eintraege: eintraege.map((e, i) => (i === index ? { ...e, ...aenderung } : e)) })
+    const neu = eintraege.map((e, i) => (i === index ? { ...e, ...aenderung } : e))
+    const erledigt = (e: EintragEntwurf) => e.saetze.filter(satzErledigt).length
+    const vorher = erledigt(eintraege[index])
+    const nachher = erledigt(neu[index])
+    let { pause } = laufend
+    if (nachher < vorher) pause = undefined
+    // Ein abgehakter Satz startet die Pause, nach dem allerletzten braucht es keine
+    if (nachher > vorher) {
+      const noetig = ziele.pauseSek > 0 && !istNachgetragen(laufend) && offeneSaetze(neu) > 0
+      pause = noetig ? { ende: Date.now() + ziele.pauseSek * 1000, sekunden: ziele.pauseSek } : undefined
+    }
+    aendern({ eintraege: neu, pause })
   }
 
   function entfernen(stelle: number) {
@@ -107,7 +121,10 @@ export default function Erfassen({ laufend }: { laufend: LaufendesTraining }) {
       )}
 
       <div className="erfassen-fuss">
-        <div>
+        {laufend.pause && (
+          <Pause pause={laufend.pause} onChange={(pause) => aendern({ pause })} />
+        )}
+        <div className="erfassen-knoepfe">
           {eintrag ? (
             <>
               <button
@@ -279,7 +296,7 @@ type FokusProps = {
 }
 
 function Uebungsfokus({ laufend, eintrag, onChange }: FokusProps) {
-  const { trainings, findeUebung } = useDaten()
+  const { trainings, findeUebung, zielFuer } = useDaten()
   const uebung = findeUebung(eintrag.uebungId)
   const letztes = letztesMal(trainings, uebung.id, laufend.datum, laufend.vorlage?.id)
   const bestwert = hoechstesGewicht(trainings.flatMap((t) => t.eintraege).filter((e) => e.uebungId === uebung.id))
@@ -298,9 +315,22 @@ function Uebungsfokus({ laufend, eintrag, onChange }: FokusProps) {
           'Zum ersten Mal'
         )}
       </p>
+      {eintrag.saetze.length > 0 && !istNachgetragen(laufend) && (
+        <Vorschlag
+          uebungId={uebung.id}
+          letzte={letztes?.saetze ?? []}
+          saetze={eintrag.saetze}
+          onUebernehmen={(saetze) => onChange({ saetze })}
+        />
+      )}
 
       {eintrag.saetze.length > 0 ? (
-        <Saetze abhaken saetze={eintrag.saetze} onChange={(saetze) => onChange({ saetze })} />
+        <Saetze
+          abhaken
+          gewichtsschritt={zielFuer(uebung.id).schritt}
+          saetze={eintrag.saetze}
+          onChange={(saetze) => onChange({ saetze })}
+        />
       ) : (
         <div className="ausdauer">
           <Zaehler

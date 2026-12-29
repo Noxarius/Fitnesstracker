@@ -94,7 +94,7 @@ export async function fuelle(uid: string) {
       schreibe(`users/${uid}/trainings/t${i}`, {
         datum: vorTagen(tage),
         erstelltAm: Date.now() - tage * 86400000,
-        // Ältere Trainings kennen noch keine Dauer
+        // Trainingsdauer aus älteren Versionen, wird nicht mehr angezeigt
         ...(i < 6 ? { dauerMin: 48 + i * 3 } : {}),
         vorlage: { id: 'ganz', name: 'Ganzkörper' },
         eintraege: [

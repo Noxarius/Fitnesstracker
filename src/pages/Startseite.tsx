@@ -16,7 +16,7 @@ import { Kopf } from '../ui/Seite'
 import TrainingZeile from '../ui/TrainingZeile'
 
 export default function Startseite() {
-  const { laufend, trainings, vorlagen, koerperwerte, starteTraining } = useDaten()
+  const { laufend, trainings, vorlagen, koerperwerte, starteTraining, ziele } = useDaten()
   const navigate = useNavigate()
 
   const letztes = trainings.at(-1)
@@ -30,6 +30,8 @@ export default function Startseite() {
   const gewicht = gewichte.at(-1)
   const verlauf = trend(gewichte)
   const heutigesDatum = heute()
+  const woche = wochentage(heutigesDatum)
+  const anzahl = trainings.filter((t) => woche.includes(t.datum)).length
 
   return (
     <>
@@ -55,9 +57,21 @@ export default function Startseite() {
       </div>
 
       <section className="abschnitt">
-        <h2>Diese Woche</h2>
+        <div className="titel-zeile">
+          <h2>Diese Woche</h2>
+          <Link to="/einstellungen">
+            {ziele.wochenziel === null ? (
+              'Wochenziel festlegen'
+            ) : (
+              <>
+                {anzahl >= ziele.wochenziel && <Icon name="haken" groesse={20} />}
+                {anzahl} von {mehrzahl(ziele.wochenziel, 'Training', 'Trainings')}
+              </>
+            )}
+          </Link>
+        </div>
         <ol className="woche">
-          {wochentage(heutigesDatum).map((datum) => {
+          {woche.map((datum) => {
             const training = trainings.findLast((t) => t.datum === datum)
             const inhalt = (
               <>

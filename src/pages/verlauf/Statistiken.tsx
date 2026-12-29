@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { formatGewicht, hoechstesGewicht, mehrzahl, uebungsWerte, useDaten, type Messgroesse } from '../../daten'
 import Icon from '../../ui/Icon'
 import Kurve from '../../ui/Kurve'
+import Muskeln from './Muskeln'
 
 const groessen: Record<Messgroesse, { titel: string; einheit: string }> = {
   gewicht: { titel: 'Höchstes Gewicht pro Training', einheit: 'kg' },
@@ -11,7 +12,7 @@ const groessen: Record<Messgroesse, { titel: string; einheit: string }> = {
   distanz: { titel: 'Distanz pro Training', einheit: 'km' },
 }
 
-// Eine Kurve pro trainierter Übung
+// Muskelkarte und eine Kurve pro trainierter Übung
 export default function Statistiken() {
   const { trainings, findeUebung } = useDaten()
   const [umfang, setUmfang] = useState(false)
@@ -23,7 +24,9 @@ export default function Statistiken() {
 
   return (
     <>
-      <div className="chips" role="group" aria-label="Was die Kurven zeigen">
+      <Muskeln />
+      <h2 className="abschnitt">Übungen</h2>
+      <div className="chips abstand" role="group" aria-label="Was die Kurven zeigen">
         <button type="button" className="chip" aria-pressed={!umfang} onClick={() => setUmfang(false)}>
           Gewicht, Dauer
         </button>

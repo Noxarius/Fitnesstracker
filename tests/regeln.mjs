@@ -9,7 +9,14 @@ const ein = [{ uebungId: 'x', saetze: [{ wiederholungen: 5, gewicht: 10 }] }]
 const tr = { datum: '2026-12-29', erstelltAm: 1, eintraege: ein }
 const kw = { datum: '2026-12-29', erstelltAm: 1, gewicht: 80.5, fettanteil: null, muskelanteil: null }
 const vw = { datum: '2026-12-29', erstelltAm: 1, ruhepuls: 55, hrvVon: 40, hrvBis: 60 }
+const zi = { von: 8, bis: 12, schritt: 2.5 }
 const T = [
+ ['Ziele allgemein', S, () => setDoc(doc(a, 'users/a/ziele/allgemein'), { wochenziel: 3, pauseSek: 90 })],
+ ['Ziele ohne Wochenziel', S, () => setDoc(doc(a, 'users/a/ziele/allgemein'), { wochenziel: null, pauseSek: 0 })],
+ ['Wochenziel zu hoch', F, () => setDoc(doc(a, 'users/a/ziele/allgemein'), { wochenziel: 8, pauseSek: 90 })],
+ ['Bereich verkehrt', F, () => setDoc(doc(a, 'users/a/ziele/x'), { ...zi, von: 13 })],
+ ['Schritt null', F, () => setDoc(doc(a, 'users/a/ziele/x'), { ...zi, schritt: 0 })],
+ ['Ziel Zusatzfeld', F, () => setDoc(doc(a, 'users/a/ziele/x'), { ...zi, x: 1 })],
  ['anlegen', S, () => setDoc(doc(a, 'uebungen/1'), ue)],
  ['fremd liest', S, () => getDocs(collection(b, 'uebungen'))],
  ['anonym liest nicht', F, () => getDocs(collection(n, 'uebungen'))],
@@ -38,7 +45,7 @@ const T = [
  ['Ausdauer mit Distanz', S, () => setDoc(doc(a, 'users/a/trainings/8'), { ...tr, eintraege: [{ uebungId: 'x', dauerMin: 20, distanzKm: 3.5 }] })],
  ['Gewicht zu hoch', F, () => setDoc(doc(a, 'users/a/koerperwerte/9'), { ...kw, gewicht: 9999 })],
 ]
-for (const [s, d] of [['vorlagen', { name: 'V', eintraege: ein }], ['trainings', tr], ['koerperwerte', kw], ['vitalwerte', vw]]) T.push(
+for (const [s, d] of [['vorlagen', { name: 'V', eintraege: ein }], ['trainings', tr], ['koerperwerte', kw], ['vitalwerte', vw], ['ziele', zi]]) T.push(
  [s + ' eigene anlegen', S, () => setDoc(doc(a, `users/a/${s}/1`), d)],
  [s + ' eigene aendern', S, () => setDoc(doc(a, `users/a/${s}/1`), d)],
  [s + ' fremd liest nicht', F, () => getDocs(collection(b, `users/a/${s}`))],

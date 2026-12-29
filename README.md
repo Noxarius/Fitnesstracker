@@ -51,7 +51,7 @@ Impressum erreichbar. Lokal immer `localhost` statt `127.0.0.1` öffnen, sonst l
 
 - `uebungen`: für alle Angemeldeten sichtbar, ändern und löschen kann nur, wer sie erfasst hat. Gelöschte Übungen
   werden nur ausgeblendet (`archiviert`). Die Standardübungen stehen fest in `src/modell.ts`.
-- `users/{uid}/…`: `vorlagen`, `trainings`, `koerperwerte` und `vitalwerte`, nur für den jeweiligen Nutzer.
+- `users/{uid}/…`: `vorlagen`, `trainings`, `koerperwerte`, `vitalwerte` und `ziele` (pro Übung, dazu `allgemein`), nur für den jeweiligen Nutzer.
 
 Die Zugriffsregeln stehen in `firestore.rules` und gelten erst nach dem Veröffentlichen:
 

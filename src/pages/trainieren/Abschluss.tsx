@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import { anzahlSaetze, formatDauer, formatGewicht, neueBestwerte, useDaten } from '../../daten'
+import { anzahlSaetze, formatGewicht, neueBestwerte, useDaten } from '../../daten'
 import Foto from '../../ui/Foto'
 import { Laden } from '../../ui/Seite'
 
@@ -22,10 +22,6 @@ export default function Abschluss() {
         </div>
       </div>
       <dl className="kennzahlen">
-        <div>
-          <dt>Dauer</dt>
-          <dd className="zahl">{training.dauerMin === undefined ? '–' : formatDauer(training.dauerMin)}</dd>
-        </div>
         <div>
           <dt>Übungen</dt>
           <dd className="zahl">{training.eintraege.length}</dd>

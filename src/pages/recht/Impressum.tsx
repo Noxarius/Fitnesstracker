@@ -32,6 +32,12 @@ export default function Impressum() {
         nur mit schriftlicher Zustimmung erlaubt.
       </p>
 
+      <h2>Verwendete Grafiken</h2>
+      <p>
+        Die Formen der Muskelgrafik stammen aus «react-body-highlighter», © 2020 GV79, und stehen unter der{' '}
+        <a href="/lizenzen.txt">MIT-Lizenz</a>.
+      </p>
+
       <p className="recht-fuss">
         <Link to="/datenschutz">Datenschutzerklärung</Link>
       </p>

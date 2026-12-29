@@ -2,7 +2,6 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testMatch: '*.spec.ts',
-  outputDir: 'ergebnis/fehler',
   fullyParallel: true,
   workers: 4,
   timeout: 40_000,

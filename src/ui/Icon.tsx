@@ -18,6 +18,7 @@ const pfade = {
   papierkorb: 'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5',
   stift: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
   achtung: 'M12 4 2.500 20h19zM12 10v4.500M12 17.300v.01',
+  herunterladen: 'M12 4v11M7 11l5 5 5-5M5 20h14',
   kalender: 'M4 6h16v14H4zM4 10h16M8 3.500V6M16 3.500V6',
 } as const
 

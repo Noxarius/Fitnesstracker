@@ -28,8 +28,8 @@ export default defineConfig({
       workbox: {
         // Schriften nur mit lateinischen Zeichen, Fotos erst beim Ansehen
         globPatterns: ['**/*.{js,css,html}', 'assets/*-latin-{wdth,wght}-*.woff2'],
-        // Anmeldefenster von Firebase nicht durch die App ersetzen
-        navigateFallbackDenylist: [/^\/__\//],
+        // Anmeldefenster von Firebase und Lizenztext nicht durch die App ersetzen
+        navigateFallbackDenylist: [/^\/__\//, /\.txt$/],
         runtimeCaching: [
           {
             urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname.endsWith('.avif'),

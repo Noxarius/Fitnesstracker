@@ -10,8 +10,11 @@ grep -q 'All emulators ready' /tmp/emulatoren.log || { cat /tmp/emulatoren.log; 
 
 node tests/regeln.mjs 2>&1 | grep -E '^(FEHLER|Regeln)' >/tmp/regeln.log &
 regeln=$!
-npx playwright test -c tests $SPEC
+# Downloads gelingen in einem mit Windows geteilten Ordner nicht, darum erst danach hineinkopieren
+npx playwright test -c tests --output=/tmp/fehler $SPEC
 browser=$?
+fehler=tests/ergebnis/fehler-${SPEC%% *}
+rm -rf "$fehler" && [ $browser -ne 0 ] && cp -r /tmp/fehler "$fehler"
 wait $regeln
 cat /tmp/regeln.log
 grep -q '^Regeln' /tmp/regeln.log && ! grep -q '^FEHLER' /tmp/regeln.log && exit $browser

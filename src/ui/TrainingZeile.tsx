@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { anzahlSaetze, formatDauer, formatDatum, formatWochentag, mehrzahl, type Training } from '../daten'
+import { anzahlSaetze, formatDatum, formatWochentag, mehrzahl, type Training } from '../daten'
 import Icon from './Icon'
 
 export function trainingInfo(training: Training) {
@@ -7,7 +7,6 @@ export function trainingInfo(training: Training) {
   return [
     mehrzahl(training.eintraege.length, 'Übung', 'Übungen'),
     saetze > 0 && mehrzahl(saetze, 'Satz', 'Sätze'),
-    training.dauerMin !== undefined && formatDauer(training.dauerMin),
   ]
     .filter(Boolean)
     .join(', ')

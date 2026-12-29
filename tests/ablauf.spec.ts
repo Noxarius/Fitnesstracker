@@ -193,11 +193,10 @@ test('Verlauf: Training bearbeiten, löschen und zurückholen; alte Adressen', a
   await expect(page).toHaveURL('/verlauf')
   await page.locator('.zeile').first().tap()
   await page.getByRole('link', taste('Bearbeiten')).tap()
-  await page.getByLabel('Dauer (min)').fill('61')
   await page.getByRole('button', { name: new RegExp(`^Chestpress`) }).first().tap()
   await page.getByLabel('Satz 1: Gewicht in kg', { exact: true }).fill('60')
   await page.getByRole('button', taste('Speichern')).tap()
-  await expect(page.getByText('1 h 01 min')).toBeVisible()
+  await expect(page.getByText('Dauer', { exact: true })).toHaveCount(0)
   // Eine Korrektur betrifft nur diesen Satz
   await expect(page.getByText('1 × 10 à 60 kg, 2 × 10 à 40 kg')).toBeVisible()
   await page.getByRole('button', taste('Löschen')).tap()
@@ -251,6 +250,11 @@ test('Statistiken: Kurve pro Übung, Volumen und Distanz, Werte antippen', async
   await page.getByRole('link', taste('Verlauf')).tap()
   await page.getByRole('button', taste('Statistiken')).tap()
   await expect(page.locator('.kurve svg')).toHaveCount(6)
+  // In 7 Tagen ein Training mit je 3 Sätzen
+  await page.getByRole('button', taste('7 Tage')).tap()
+  await expect(page.locator('.muskeln li').filter({ hasText: 'Brust' })).toContainText('3')
+  await expect(page.locator('.muskeln li').filter({ hasText: 'Trizeps' })).toContainText('1.5')
+  await expect(page.locator('.koerperkarte .stufe-3').first()).toBeVisible()
 
   const legpress = page.locator('.statistiken section').filter({ hasText: 'Legpress' })
   await expect(legpress.locator('figcaption')).toContainText('102.5 kg')
@@ -263,4 +267,70 @@ test('Statistiken: Kurve pro Übung, Volumen und Distanz, Werte antippen', async
   await expect(page.locator('.statistiken section').filter({ hasText: 'Laufband' }).locator('figcaption')).toContainText('3.5 km')
   await legpress.getByRole('link').tap()
   await expect(page.getByRole('heading', { level: 1, name: /Legpress/ })).toBeVisible()
+})
+
+test('Steigerung: Vorschlag, eigenes Ziel, übernehmen und Pausentimer', async ({ page, uid }) => {
+  await fuelle(uid)
+  await expect(page.getByRole('heading', { name: 'Ganzkörper' })).toBeVisible()
+  await page.getByRole('button', taste('Training starten')).tap()
+  await expect(page.getByText('Heute: 40 kg')).toBeVisible()
+  await expect(page.getByText('Ziel 11–12 Wdh.')).toBeVisible()
+
+  // Mit Ziel 6–10 waren letztes Mal alle Sätze am oberen Ende
+  await page.getByRole('button', taste('Ziel einstellen')).tap()
+  await page.getByLabel('Wiederholungen von', { exact: true }).fill('6')
+  await page.getByLabel('Wiederholungen bis', { exact: true }).fill('10')
+  await page.getByLabel('Gewichtsschritt', { exact: true }).fill('5')
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(page.getByText('Heute: 45 kg')).toBeVisible()
+  await page.getByRole('button', taste('Übernehmen')).tap()
+  await expect(page.getByLabel('Satz 3: Gewicht in kg', { exact: true })).toHaveValue('45')
+  await expect(page.getByLabel('Satz 3: Wiederholungen', { exact: true })).toHaveValue('6')
+  await expect(page.getByRole('button', taste('Übernehmen'))).toHaveCount(0)
+  await page.getByRole('button', taste('Satz 3: Gewicht in kg erhöhen')).tap()
+  await expect(page.getByLabel('Satz 3: Gewicht in kg', { exact: true })).toHaveValue('50')
+
+  await page.getByRole('button', taste('Satz 1 erledigt')).tap()
+  await expect(page.getByRole('timer')).toContainText(/1:(30|2\d)/)
+  await page.getByRole('button', taste('Pause um 30 Sekunden verlängern')).tap()
+  await expect(page.getByRole('timer')).toContainText(/1:5\d|2:00/)
+  await page.reload()
+  await expect(page.getByRole('timer')).toContainText(/1:[45]\d/)
+  // Ende der Pause vorziehen
+  await page.evaluate((schluessel) => {
+    const training = JSON.parse(localStorage.getItem(schluessel)!)
+    training.pause.ende = Date.now() + 2500
+    localStorage.setItem(schluessel, JSON.stringify(training))
+  }, `laufendes-training-${uid}`)
+  await page.reload()
+  await expect(page.getByText('Pause vorbei')).toBeVisible()
+  await page.getByRole('button', taste('Pause beenden')).tap()
+  await expect(page.getByText('Pause vorbei')).toHaveCount(0)
+})
+
+test('Einstellungen: Wochenziel, Pause aus und Export', async ({ page, uid }) => {
+  await fuelle(uid)
+  await expect(page.getByRole('heading', { name: 'Ganzkörper' })).toBeVisible()
+  await page.getByRole('link', taste('Wochenziel festlegen')).tap()
+  await page.getByRole('group', { name: 'Trainings pro Woche' }).getByRole('button', taste('3')).tap()
+  await page.getByRole('group', { name: 'Pause nach jedem Satz' }).getByRole('button', taste('Aus')).tap()
+
+  const warten = page.waitForEvent('download')
+  await page.getByRole('button', { name: /^Trainings/ }).tap()
+  const datei = await warten
+  expect(datei.suggestedFilename()).toMatch(/^trainings-\d{4}-\d\d-\d\d\.csv$/)
+  expect(await datei.failure()).toBeNull()
+  const teile: Uint8Array[] = []
+  for await (const teil of await datei.createReadStream()) teile.push(teil)
+  const zeilen = (await new Blob(teile as BlobPart[]).text()).trim().split('\r\n')
+  // 12 Trainings mit je 15 Sätzen und einmal Laufband, dazu die Titelzeile
+  expect(zeilen).toHaveLength(12 * 16 + 1)
+  expect(zeilen[1]).toContain('Chestpress')
+
+  await page.getByRole('link', taste('Zurück')).tap()
+  await expect(page.getByText(/\d von 3 Trainings/)).toBeVisible()
+  await page.getByRole('button', taste('Training starten')).tap()
+  await page.getByRole('button', taste('Satz 1 erledigt')).tap()
+  await expect(page.getByRole('button', taste('Satz 1 erledigt'))).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('timer')).toHaveCount(0)
 })

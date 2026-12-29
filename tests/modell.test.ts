@@ -6,19 +6,25 @@ import {
   formatDauer,
   formatEintrag,
   letztesMal,
+  mitSteigerung,
+  muskelSaetze,
   neueBestwerte,
   offeneSaetze,
   parseZahl,
   satzProblem,
   schrittweise,
+  standardZiel,
+  steigerung,
   standardUebungen,
   trend,
   uebungsWerte,
+  vorTagen,
   wochentage,
   zuEntwurf,
   type LaufendesTraining,
   type Training,
 } from '../src/modell'
+import { csv, trainingsCsv } from '../src/export'
 
 const training = (id: string, datum: string, kg: number[], vorlage?: string): Training => ({
   id,
@@ -108,7 +114,6 @@ describe('Abschluss', () => {
     expect(abgeschlossen(laufend)).toEqual({
       datum: '2026-12-29',
       erstelltAm: laufend.zuletzt,
-      dauerMin: 52,
       vorlage: undefined,
       eintraege: [
         { uebungId: 'a', saetze: [{ wiederholungen: 8, gewicht: 42.5 }] },
@@ -118,10 +123,6 @@ describe('Abschluss', () => {
     expect(offeneSaetze(laufend.eintraege)).toBe(3)
   })
 
-  test('nachgetragene Trainings haben keine Dauer', () => {
-    expect(abgeschlossen({ ...laufend, datum: '2026-12-20' }).dauerMin).toBeUndefined()
-  })
-
   test('Bestwert nur gegenüber früheren Trainings', () => {
     const alt = training('1', '2026-12-10', [40])
     const neu = training('2', '2026-12-20', [45, 42])
@@ -129,6 +130,64 @@ describe('Abschluss', () => {
     expect(neueBestwerte(neu, [alt, neu, spaeter])).toEqual([{ uebungId: 'a', gewicht: 45, vorher: 40 }])
     expect(neueBestwerte(alt, [alt, neu])).toEqual([])
   })
+})
+
+describe('Steigerung', () => {
+  const saetze = (...liste: [number, number][]) => liste.map(([wiederholungen, gewicht]) => ({ wiederholungen, gewicht }))
+
+  test('alle Arbeitssätze am oberen Ende: mehr Gewicht', () => {
+    expect(steigerung(saetze([12, 130], [12, 130]), { von: 8, bis: 12, schritt: 5 })).toEqual({ zuletzt: 130, gewicht: 135, von: 8, bis: 12 })
+    // Der Aufwärmsatz davor zählt nicht
+    expect(steigerung(saetze([10, 60], [13, 130]), standardZiel)?.gewicht).toBe(132.5)
+  })
+
+  test('sonst gleiches Gewicht, mehr Wiederholungen', () => {
+    expect(steigerung(saetze([10, 45], [10, 45]), standardZiel)).toEqual({ zuletzt: 45, gewicht: 45, von: 11, bis: 12 })
+    expect(steigerung(saetze([12, 45], [11, 45]), standardZiel)).toMatchObject({ gewicht: 45, von: 12, bis: 12 })
+    expect(steigerung(saetze([5, 45]), standardZiel)).toMatchObject({ gewicht: 45, von: 8, bis: 12 })
+    // Danach leichter weitergemacht: noch nicht bereit für mehr
+    expect(steigerung(saetze([12, 45], [8, 40]), standardZiel)).toMatchObject({ gewicht: 45, von: 12 })
+    expect(steigerung([], standardZiel)).toBeNull()
+  })
+
+  test('übernimmt nur in offene Arbeitssätze', () => {
+    const entwurf = [
+      { wiederholungen: '10', gewicht: '60' },
+      { wiederholungen: '12', gewicht: '130', fertig: true },
+      { wiederholungen: '12', gewicht: '130' },
+    ]
+    expect(mitSteigerung(entwurf, { zuletzt: 130, gewicht: 135, von: 8, bis: 12 })).toEqual([
+      entwurf[0],
+      entwurf[1],
+      { wiederholungen: '8', gewicht: '135' },
+    ])
+  })
+})
+
+describe('Export', () => {
+  test('eine Zeile pro Satz, Sonderzeichen und Formeln entschärft', () => {
+    const t = training('1', '2026-12-10', [40, 42.5])
+    t.eintraege[0].notiz = 'Sitz 4; "eng"'
+    t.eintraege.push({ uebungId: 'b', dauerMin: 20, distanzKm: 3.5 })
+    expect(trainingsCsv([t], (id) => id.toUpperCase()).split('\r\n').slice(1)).toEqual([
+      '10.12.2026;Freies Training;A;1;8;40;;;"Sitz 4; ""eng"""',
+      '10.12.2026;Freies Training;A;2;8;42.5;;;"Sitz 4; ""eng"""',
+      '10.12.2026;Freies Training;B;;;;20;3.5;',
+      '',
+    ])
+    expect(csv([['=1+1', -5, null]])).toBe("'=1+1;-5;\r\n")
+  })
+})
+
+describe('Muskelkarte', () => {
+  test('Hilfsmuskeln zählen halb, Ausdauer gar nicht', () => {
+    const uebung = { id: 'a', name: 'A', kategorie: 'Kraft' as const, archiviert: false }
+    const finde = () => ({ ...uebung, hauptmuskeln: ['Brust' as const], hilfsmuskeln: ['Trizeps' as const] })
+    const ausdauer = { ...training('2', '2026-12-11', []), eintraege: [{ uebungId: 'b', dauerMin: 20 }] }
+    expect([...muskelSaetze([training('1', '2026-12-10', [40, 40, 40]), ausdauer], finde)]).toEqual([['Brust', 3], ['Trizeps', 1.5]])
+  })
+
+  test('vorTagen über den Monatswechsel', () => expect(vorTagen(30, new Date(2026, 11, 29))).toBe('2026-11-29'))
 })
 
 describe('Statistiken', () => {

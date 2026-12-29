@@ -11,9 +11,11 @@ type Props = {
   abhaken?: boolean
   // Jeder Satz steht für sich, neue Werte gelten nicht für die folgenden
   einzeln?: boolean
+  // Für − und + beim Gewicht
+  gewichtsschritt?: number
 }
 
-export default function Saetze({ saetze, onChange, abhaken, einzeln }: Props) {
+export default function Saetze({ saetze, onChange, abhaken, einzeln, gewichtsschritt = 2.5 }: Props) {
   const melde = useMeldung()
   // Fehler erst zeigen, wenn jemand abhaken wollte
   const [gezeigt, setGezeigt] = useState<number | null>(null)
@@ -65,7 +67,7 @@ export default function Saetze({ saetze, onChange, abhaken, einzeln }: Props) {
               <Zaehler
                 name={`${titel}: Gewicht in kg`}
                 einheit="kg"
-                schritt={2.5}
+                schritt={gewichtsschritt}
                 max={1000}
                 wert={satz.gewicht}
                 fehlerhaft={zeigen}
