@@ -107,6 +107,8 @@ export const standardZiele: Trainingsziele = { wochenziel: null, pauseSek: 90 }
 export const standardUebungen: Uebung[] = [
   ausdauer('laufband', 'Laufband'),
   ausdauer('velo', 'Velo'),
+  kraft('seitenheben', 'Seitenheben', ['Schultern'], []),
+  kraft('scottcurls-2-haendig', 'Scottcurls 2-händig', ['Bizeps'], ['Unterarme']),
   // Nicht mehr wählbar, bleiben für bestehende Trainings und Vorlagen lesbar
   { ...ausdauer('rudergeraet', 'Rudergerät'), archiviert: true },
   { ...kraft('chestpress', 'Chestpress', ['Brust'], ['Schultern', 'Trizeps']), archiviert: true },
