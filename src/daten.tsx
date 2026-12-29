@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { addDoc, collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore'
 import { db } from './firebase'
 import { ladeLaufend, laufendSchluessel, sichereLaufend } from './laufend'
 import {
@@ -67,8 +67,6 @@ type Daten = {
   // Gilt sofort auf dem Gerät und wird übertragen, sobald das Netz da ist. Gibt die id zurück
   sichere: (sammlung: Sammlung, daten: object, id?: string) => string
   entferne: (sammlung: Exclude<Sammlung, 'uebungen'>, id: string) => void
-  speichern: (sammlung: Sammlung, daten: object, id?: string) => Promise<unknown>
-  loeschen: (sammlung: Exclude<Sammlung, 'uebungen'>, id: string) => Promise<void>
 }
 
 const DatenContext = createContext<Daten | null>(null)
@@ -160,9 +158,6 @@ export function DatenProvider({ uid, children }: { uid: string; children: ReactN
     entferne: (sammlung, id) => {
       deleteDoc(doc(db, pfad(sammlung), id)).catch(fehlgeschlagen)
     },
-    speichern: (sammlung, inhalt, id) =>
-      id ? setDoc(doc(db, pfad(sammlung), id), inhalt) : addDoc(collection(db, pfad(sammlung)), inhalt),
-    loeschen: (sammlung, id) => deleteDoc(doc(db, pfad(sammlung), id)),
   }
 
   return <DatenContext value={daten}>{children}</DatenContext>

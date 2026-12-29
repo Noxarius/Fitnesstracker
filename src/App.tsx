@@ -10,7 +10,9 @@ import Startseite from './pages/Startseite'
 import VorlageSeite from './pages/trainieren/VorlageSeite'
 import Trainieren from './pages/trainieren/Trainieren'
 import Abschluss from './pages/trainieren/Abschluss'
-import Verlauf from './pages/trainings/Verlauf'
+import Verlauf from './pages/verlauf/Verlauf'
+import TrainingSeite from './pages/verlauf/TrainingSeite'
+import TrainingBearbeiten from './pages/verlauf/TrainingBearbeiten'
 import Uebungen from './pages/uebungen/Uebungen'
 import UebungSeite from './pages/uebungen/UebungSeite'
 import Koerper from './pages/koerper/Koerper'
@@ -46,6 +48,8 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Startseite />} />
               <Route path="/verlauf" element={<Verlauf />} />
+              <Route path="/verlauf/:id" element={<TrainingSeite />} />
+              <Route path="/verlauf/:id/bearbeiten" element={<TrainingBearbeiten />} />
               <Route path="/trainieren" element={<Trainieren />} />
               <Route path="/trainieren/vorlagen/:id" element={<VorlageSeite />} />
               <Route path="/trainieren/abschluss/:id" element={<Abschluss />} />

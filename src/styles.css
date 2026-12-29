@@ -1567,3 +1567,19 @@ textarea,
 .messfeld-breit .zaehler-feld input {
   font-size: 3.25rem;
 }
+
+/* ---------- Verlauf ---------- */
+.marke {
+  flex: none;
+  padding: 4px 10px;
+  border: 1.5px solid var(--text);
+  border-radius: 20px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.feld-paar {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 10px;
+}
