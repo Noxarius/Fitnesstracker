@@ -11,13 +11,14 @@ const ziele: { zu: string; name: string; icon: IconName }[] = [
 ]
 
 export default function Navigation() {
-  const { laufend } = useDaten()
+  const { laufend, offline } = useDaten()
   const { pathname } = useLocation()
   // Beim Trainieren gehört der Daumenbereich dem Training
   if (laufend && pathname === '/trainieren') return null
 
   return (
     <div className="navigation">
+      {offline && <p className="offline">Keine Verbindung. Eingaben bleiben auf dem Gerät.</p>}
       {laufend && pathname !== '/' && (
         <Link to="/trainieren" className="fortsetzen">
           <span className="fortsetzen-punkt" />

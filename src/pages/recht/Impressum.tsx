@@ -1,10 +1,11 @@
 import { Link } from 'react-router'
 import Betreiber from './Betreiber'
+import RechtKopf from './RechtKopf'
 
 export default function Impressum() {
   return (
     <article className="recht">
-      <h1>Impressum</h1>
+      <RechtKopf titel="Impressum" />
 
       <h2>Verantwortlich</h2>
       <Betreiber />

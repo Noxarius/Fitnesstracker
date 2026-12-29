@@ -1,10 +1,11 @@
 import { Link } from 'react-router'
 import Betreiber, { BETREIBER_EMAIL } from './Betreiber'
+import RechtKopf from './RechtKopf'
 
 export default function Datenschutz() {
   return (
     <article className="recht">
-      <h1>Datenschutzerklärung</h1>
+      <RechtKopf titel="Datenschutzerklärung" />
       <p>
         Diese Erklärung beschreibt, welche Personendaten beim Besuch dieser App bearbeitet werden. Sie richtet sich nach dem
         Schweizer Datenschutzgesetz (DSG) und, soweit anwendbar, nach der Datenschutz-Grundverordnung der EU (DSGVO).
@@ -19,6 +20,11 @@ export default function Datenschutz() {
         Cloud Firestore von Google in Rechenzentren in der EU gespeichert und deinem Benutzerkonto zugeordnet. Andere Nutzer
         können sie nicht sehen; als Betreiber habe ich technisch Zugriff auf die Datenbank. Sie dienen allein dazu, dir dein
         Training anzuzeigen (Art. 6 Abs. 1 lit. b DSGVO).
+      </p>
+      <p>
+        Damit die App auch ohne Internet funktioniert, liegt eine Kopie dieser Daten im Speicher deines Browsers. Ein
+        laufendes Training liegt nur dort, bis du es abschliesst. Beim Abmelden löscht die App beides von diesem Gerät. Ist
+        sie dabei noch in einem zweiten Tab offen, kann die Kopie bestehen bleiben, bis du die Websitedaten löschst.
       </p>
       <p>
         Körper- und Vitalwerte sind Gesundheitsdaten. Ihre Angabe ist freiwillig; mit dem Speichern willigst du ein, dass sie

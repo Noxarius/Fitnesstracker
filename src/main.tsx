@@ -5,7 +5,7 @@ import { RouterProvider } from 'react-router/dom'
 import '@fontsource-variable/archivo/wdth.css'
 import '@fontsource-variable/inter/wght.css'
 import App from './App'
-import './alt.css'
+import './installation'
 import './styles.css'
 
 const router = createBrowserRouter([{ path: '*', element: <App /> }])

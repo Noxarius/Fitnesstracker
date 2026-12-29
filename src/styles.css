@@ -1583,3 +1583,107 @@ textarea,
   grid-template-columns: 3fr 2fr;
   gap: 10px;
 }
+
+/* ---------- Login, Einstellungen, Rechtliches ---------- */
+.login {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+
+.login .foto {
+  position: absolute;
+  inset: 0;
+}
+
+.login::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--grund) 8%, rgb(14 14 15 / 0.8) 36%, transparent 70%);
+  content: '';
+}
+
+.login-inhalt {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 26rem;
+  padding: 24px 20px calc(var(--unten) + 12px);
+}
+
+.login h1 {
+  font-size: 3.25rem;
+}
+
+.login-links {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.login-links a {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 12px;
+  color: var(--text-2);
+}
+
+.profil {
+  display: grid;
+  margin: 8px 0 14px;
+  overflow-wrap: anywhere;
+}
+
+.abstand {
+  margin-top: 12px;
+}
+
+.offline {
+  padding: 8px var(--rand-x) 24px;
+  margin-bottom: -16px;
+  font-size: 0.875rem;
+  text-align: center;
+  /* Erst nach drei Sekunden, beim Start ist die Verbindung nie sofort da */
+  animation: offline-einblenden 1ms 3s both;
+}
+
+@keyframes offline-einblenden {
+  from {
+    height: 0;
+    padding: 0;
+    margin: 0;
+    visibility: hidden;
+  }
+}
+
+body > #root > main:has(.recht) {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0 var(--rand-x) 48px;
+}
+
+.recht {
+  color: #d4d4d1;
+  overflow-wrap: anywhere;
+}
+
+.recht h1,
+.recht h2 {
+  color: var(--text);
+}
+
+.recht h2 {
+  margin: 28px 0 8px;
+}
+
+.recht p,
+.recht address {
+  margin: 0 0 12px;
+  font-style: normal;
+}
