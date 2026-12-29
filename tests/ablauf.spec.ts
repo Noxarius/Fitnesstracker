@@ -440,3 +440,22 @@ test('Bilder: gleich beim Erfassen einer neuen Übung, für andere sichtbar', as
   await fremd.getByRole('link', { name }).click()
   await expect(fremd.getByRole('button', taste('Bild 1 gross ansehen'))).toBeVisible()
 })
+
+test('Neue Version wird aktiv, auch wenn die App in einem zweiten Tab offen ist', async ({ page, uid, context }) => {
+  expect(uid).toBeTruthy()
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  const zweiter = await context.newPage()
+  await zweiter.goto('/')
+  await expect(zweiter.getByRole('heading', { name: 'Diese Woche' })).toBeVisible()
+  await page.evaluate(() => {
+    const w = window as never as { gewechselt: boolean }
+    navigator.serviceWorker.addEventListener('controllerchange', () => (w.gewechselt = true))
+  })
+  // Schon ein Byte Unterschied gilt für den Browser als neue Version
+  fs.appendFileSync('dist/sw.js', '\n// neu')
+  await page.evaluate(async () => void (await (await navigator.serviceWorker.ready).update()))
+  await expect.poll(() => page.evaluate(() => (window as never as { gewechselt?: boolean }).gewechselt)).toBe(true)
+  // Die offene Seite lädt dabei nicht von selbst neu
+  await expect(page.getByRole('heading', { name: 'Diese Woche' })).toBeVisible()
+})

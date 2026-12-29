@@ -26,6 +26,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Neue Version sofort aktivieren statt erst, wenn alle Tabs zu sind. Sichtbar wird sie beim nächsten Laden
+        skipWaiting: true,
         // Schriften nur mit lateinischen Zeichen, Fotos erst beim Ansehen
         globPatterns: ['**/*.{js,css,html}', 'assets/*-latin-{wdth,wght}-*.woff2'],
         // Anmeldefenster von Firebase und Lizenztext nicht durch die App ersetzen
