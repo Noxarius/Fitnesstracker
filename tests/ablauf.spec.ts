@@ -1,3 +1,4 @@
+import fs from 'fs'
 import { expect, fuelle, lies, test } from './hilfe'
 
 const taste = (name: string | RegExp) => ({ name, exact: typeof name === 'string' })
@@ -333,4 +334,109 @@ test('Einstellungen: Wochenziel, Pause aus und Export', async ({ page, uid }) =>
   await page.getByRole('button', taste('Satz 1 erledigt')).tap()
   await expect(page.getByRole('button', taste('Satz 1 erledigt'))).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('timer')).toHaveCount(0)
+})
+
+// Rauschen lässt sich schlecht verkleinern: so gross wie ein Handyfoto und der schwierigste Fall für die Grenze
+function rauschen(breite: number, hoehe: number) {
+  const zeile = Math.ceil((breite * 3) / 4) * 4
+  const bmp = Buffer.alloc(54 + zeile * hoehe)
+  bmp.write('BM')
+  bmp.writeUInt32LE(bmp.length, 2)
+  bmp.writeUInt32LE(54, 10)
+  bmp.writeUInt32LE(40, 14)
+  bmp.writeInt32LE(breite, 18)
+  bmp.writeInt32LE(hoehe, 22)
+  bmp.writeUInt16LE(1, 26)
+  bmp.writeUInt16LE(24, 28)
+  for (let i = 54; i < bmp.length; i++) bmp[i] = Math.random() * 256
+  return bmp
+}
+
+test('Bilder: verkleinern, höchstens vier, ansehen, im Training auch offline, löschen', async ({ page, uid, context }) => {
+  await fuelle(uid)
+  const pfad = `uebungen/lat-${uid}/bilder`
+  const gespeichert = async () => (await lies(pfad)) as unknown as { name: string; fields: { daten: { bytesValue: string } } }[]
+  const plaetze = async () => (await gespeichert()).map((d) => d.name.split('/').pop())
+  await page.goto(`/uebungen/lat-${uid}`)
+  await page.getByRole('button', taste('Bearbeiten')).tap()
+  const datei = page.locator('input[type=file]')
+  await expect(page.getByRole('button', taste('Bild hinzufügen'))).toBeEnabled()
+
+  await datei.setInputFiles({ name: 'kaputt.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('kein Bild') })
+  await expect(page.getByText(/liess sich als Bild lesen/)).toBeVisible()
+  await datei.setInputFiles([
+    { name: 'rauschen.bmp', mimeType: 'image/bmp', buffer: rauschen(1600, 1200) },
+    ...['icons/pwa-512x512', 'startbilder/start-750x1334', 'icons/pwa-192x192', 'icons/pwa-64x64'].map((b) => ({
+      name: 'b.png', mimeType: 'image/png', buffer: fs.readFileSync(`public/${b}.png`),
+    })),
+  ])
+  await expect(page.getByText(/Mehr als 4 Bilder/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Bild \d entfernen/ })).toHaveCount(4)
+  await expect(page.getByRole('button', taste('Bild hinzufügen'))).toHaveCount(0)
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect.poll(plaetze).toEqual(['1', '2', '3', '4'])
+  for (const { fields } of await gespeichert()) {
+    const jpeg = Buffer.from(fields.daten.bytesValue, 'base64')
+    expect(jpeg.length).toBeLessThanOrEqual(200_000)
+    expect(jpeg.subarray(0, 2).toString('hex')).toBe('ffd8')
+  }
+
+  // Entfernen gilt erst mit «Speichern», ein neues Bild füllt den freien Platz
+  await page.getByRole('button', taste('Bearbeiten')).tap()
+  await page.getByRole('button', taste('Bild 2 entfernen')).tap()
+  await page.getByRole('button', taste('Schliessen')).tap()
+  expect(await plaetze()).toHaveLength(4)
+  await page.getByRole('button', taste('Bearbeiten')).tap()
+  await page.getByRole('button', taste('Bild 4 entfernen')).tap()
+  await page.getByRole('button', taste('Bild 2 entfernen')).tap()
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect.poll(plaetze).toEqual(['1', '3'])
+  await page.getByRole('button', taste('Bearbeiten')).tap()
+  await datei.setInputFiles('public/icons/pwa-192x192.png')
+  await expect(page.getByRole('button', taste('Bild 3 entfernen'))).toBeVisible()
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect.poll(plaetze).toEqual(['1', '2', '3'])
+
+  await page.getByRole('button', taste('Bild 1 gross ansehen')).tap()
+  await page.getByRole('button', taste('Nächstes Bild')).tap()
+  await expect(page.getByText('Bild 2 von 3')).toBeVisible()
+  await page.getByRole('button', taste('Schliessen')).tap()
+
+  // Neu laden leert den Speicher der Seite, die Bilder kommen offline vom Gerät
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.getByRole('button', taste('Training starten')).tap()
+  await expect(page.getByText('Übung 1 von 5')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Bilder zu/ })).toHaveCount(0)
+  await page.waitForTimeout(1500)
+  await context.setOffline(true)
+  await page.reload()
+  await page.getByRole('button', taste('Nächste Übung')).tap()
+  await page.getByRole('button', { name: /^Bilder zu Lat Pulldown .*3 vorhanden/ }).tap()
+  await expect(page.getByText('Bild 1 von 3')).toBeVisible()
+  await expect
+    .poll(() => page.locator('.bilder-gross img').evaluateAll((l) => l.every((b) => (b as HTMLImageElement).naturalWidth > 0)))
+    .toBe(true)
+  await context.setOffline(false)
+})
+
+test('Bilder: gleich beim Erfassen einer neuen Übung, für andere sichtbar', async ({ page, uid, browser }) => {
+  const name = `Curl ${uid.slice(0, 6)}`
+  await page.goto('/uebungen')
+  await page.getByRole('button', taste('Neue Übung')).tap()
+  await page.getByLabel('Name').fill(name)
+  await page.locator('input[type=file]').setInputFiles('public/icons/pwa-512x512.png')
+  await expect(page.getByRole('button', taste('Bild 1 entfernen'))).toBeVisible()
+  await page.getByRole('button', taste('Speichern')).tap()
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Bilder' })).toBeVisible()
+
+  const fremd = await (await browser.newContext()).newPage()
+  const { anmelden } = await import('./hilfe')
+  await fremd.goto('/')
+  await expect(fremd.getByRole('button', { name: 'Mit Google anmelden' })).toBeVisible()
+  await anmelden(fremd, `fremd${uid}`)
+  await fremd.getByRole('link', taste('Übungen')).click()
+  await fremd.getByRole('link', { name }).click()
+  await expect(fremd.getByRole('button', taste('Bild 1 gross ansehen'))).toBeVisible()
 })

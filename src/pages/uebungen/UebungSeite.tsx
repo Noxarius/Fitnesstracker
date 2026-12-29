@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { useBilder } from '../../bilder'
 import { formatDatum, formatEintrag, formatGewicht, hoechstesGewicht, formatZiel, mehrzahl, uebungsWerte, useDaten } from '../../daten'
+import Bilder from '../../ui/Bilder'
 import Icon from '../../ui/Icon'
 import Koerperkarte, { type Stufe } from '../../ui/Koerperkarte'
 import Kurve from '../../ui/Kurve'
@@ -19,6 +21,8 @@ export default function UebungSeite() {
   const [bearbeiten, setBearbeiten] = useState(false)
 
   const uebung = findeUebung(id)
+  // Fest eingebaute Übungen haben keine Bilder
+  const { bilder } = useBilder(uebung.ownerUid && id)
   const verlauf = trainings.flatMap((t) =>
     t.eintraege.filter((e) => e.uebungId === id).map((e) => ({ ...e, datum: t.datum, trainingId: t.id })),
   )
@@ -116,10 +120,11 @@ export default function UebungSeite() {
         )}
       </section>
 
-      {uebung.anleitung && (
+      {(uebung.anleitung || bilder.length > 0) && (
         <section className="abschnitt">
-          <h2>Anleitung und Tipps</h2>
-          <p className="mehrzeilig lesetext">{uebung.anleitung}</p>
+          <h2>{uebung.anleitung ? 'Anleitung und Tipps' : 'Bilder'}</h2>
+          <Bilder name={uebung.name} bilder={bilder} />
+          {uebung.anleitung && <p className="mehrzeilig lesetext">{uebung.anleitung}</p>}
         </section>
       )}
 

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, onSnapshot, setDoc, writeBatch, type Bytes } from 'firebase/firestore'
 import { db } from './firebase'
 import { ladeLaufend, laufendSchluessel, sichereLaufend } from './laufend'
 import {
@@ -28,25 +28,24 @@ export * from './modell'
 type Stand<T> = { daten?: T[]; ausCache?: boolean; fehler?: boolean }
 
 // Hält eine Sammlung laufend aktuell, ohne Netz aus der Kopie auf dem Gerät
-function useSammlung<T>(pfad: string) {
+export function useSammlung<T>(pfad: string | null) {
   const [stand, setStand] = useState<Stand<T>>({})
-  useEffect(
-    () =>
-      onSnapshot(
-        collection(db, pfad),
-        { includeMetadataChanges: true },
-        (snapshot) =>
-          setStand({
-            daten: snapshot.docs.map((d) => ({ ...d.data(), id: d.id }) as T),
-            ausCache: snapshot.metadata.fromCache,
-          }),
-        (e) => {
-          console.error(e)
-          setStand({ fehler: true })
-        },
-      ),
-    [pfad],
-  )
+  useEffect(() => {
+    if (pfad === null) return
+    return onSnapshot(
+      collection(db, pfad),
+      { includeMetadataChanges: true },
+      (snapshot) =>
+        setStand({
+          daten: snapshot.docs.map((d) => ({ ...d.data(), id: d.id }) as T),
+          ausCache: snapshot.metadata.fromCache,
+        }),
+      (e) => {
+        console.error(e)
+        setStand({ fehler: true })
+      },
+    )
+  }, [pfad])
   return stand
 }
 
@@ -73,6 +72,8 @@ type Daten = {
   starteTraining: (vorlage?: Vorlage, datum?: string) => void
   // Gilt sofort auf dem Gerät und wird übertragen, sobald das Netz da ist. Gibt die id zurück
   sichere: (sammlung: Sammlung, daten: object, id?: string) => string
+  // Bilder einer Übung, inhalt null löscht das Bild an diesem Platz
+  sichereBilder: (uebungId: string, bilder: { platz: string; inhalt: Bytes | null }[]) => void
   // Speichert das Ergebnis und beendet das laufende Training. Lehnt der Server ab, läuft es weiter
   schliesseAb: (training: LaufendesTraining, ergebnis: object, beiFehler: () => void) => string
   entferne: (sammlung: Exclude<Sammlung, 'uebungen'>, id: string) => void
@@ -167,6 +168,16 @@ export function DatenProvider({ uid, children }: { uid: string; children: ReactN
       const ziel = id ? doc(db, pfad(sammlung), id) : doc(collection(db, pfad(sammlung)))
       setDoc(ziel, inhalt).catch(fehlgeschlagen)
       return ziel.id
+    },
+    sichereBilder: (uebungId, bilder) => {
+      if (bilder.length === 0) return
+      const stapel = writeBatch(db)
+      for (const { platz, inhalt } of bilder) {
+        const ziel = doc(db, 'uebungen', uebungId, 'bilder', platz)
+        if (inhalt) stapel.set(ziel, { daten: inhalt })
+        else stapel.delete(ziel)
+      }
+      stapel.commit().catch(fehlgeschlagen)
     },
     schliesseAb: (training, ergebnis, beiFehler) => {
       const ziel = doc(collection(db, pfad('trainings')))

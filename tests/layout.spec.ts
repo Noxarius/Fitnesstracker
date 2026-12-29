@@ -1,5 +1,6 @@
+import fs from 'fs'
 import type { Page } from '@playwright/test'
-import { expect, fuelle, test } from './hilfe'
+import { expect, fuelle, schreibe, test } from './hilfe'
 
 const breiten = [
   [360, 740],
@@ -67,6 +68,11 @@ for (const [width, height] of breiten) {
     test('mit Daten', async ({ page, uid }) => {
       test.setTimeout(80_000)
       await fuelle(uid)
+      // Ein quadratisches und drei hohe Bilder
+      const bilder = ['icons/pwa-512x512', 'startbilder/start-750x1334', 'startbilder/start-828x1792', 'icons/pwa-192x192']
+      await Promise.all(
+        bilder.map((b, i) => schreibe(`uebungen/chest-${uid}/bilder/${i + 1}`, { daten: fs.readFileSync(`public/${b}.png`) })),
+      )
       await expect(page.getByRole('heading', { name: 'Ganzkörper' })).toBeVisible()
       await pruefe(page, '10-start', width)
       const seiten = [
@@ -95,8 +101,15 @@ for (const [width, height] of breiten) {
           await pruefe(page, '13-uebungswahl', width, false)
         }
         if (name === '15-uebung') {
+          await page.getByRole('button', { name: 'Bild 2 gross ansehen' }).click()
+          await expect(page.getByText('Bild 2 von 4')).toBeVisible()
+          await pruefe(page, '15-uebung-bild', width, false)
+          await page.getByRole('button', { name: 'Schliessen' }).click()
           await page.getByRole('button', { name: 'Bearbeiten' }).click()
           await pruefe(page, '16-uebung-bearbeiten', width, false)
+          await page.getByText('Übungen sehen alle Nutzer').scrollIntoViewIfNeeded()
+          await expect(page.getByRole('button', { name: 'Bild 4 entfernen' })).toBeEnabled()
+          await pruefe(page, '16-uebung-bilder', width, false)
         }
         if (name === '17-koerper') {
           await page.getByRole('button', { name: 'Werte erfassen' }).click()

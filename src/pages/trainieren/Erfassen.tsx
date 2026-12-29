@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import Anleitung from '../../Anleitung'
+import { useBilder, useBilderVorrat } from '../../bilder'
 import {
   abgeschlossen,
   formatDatum,
@@ -18,6 +19,7 @@ import {
   type EintragEntwurf,
   type LaufendesTraining,
 } from '../../daten'
+import Bilder from '../../ui/Bilder'
 import Blatt from '../../ui/Blatt'
 import Icon from '../../ui/Icon'
 import { useMeldung } from '../../ui/Meldung'
@@ -40,6 +42,7 @@ export default function Erfassen({ laufend }: { laufend: LaufendesTraining }) {
   const eintrag: EintragEntwurf | undefined = eintraege[index]
   const letzte = index >= eintraege.length - 1
   const allesOffen = offeneSaetze(eintraege)
+  useBilderVorrat(eintraege.map((e) => e.uebungId).filter((id) => findeUebung(id).ownerUid))
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -298,6 +301,7 @@ type FokusProps = {
 function Uebungsfokus({ laufend, eintrag, onChange }: FokusProps) {
   const { trainings, findeUebung, zielFuer } = useDaten()
   const uebung = findeUebung(eintrag.uebungId)
+  const { bilder } = useBilder(uebung.ownerUid && uebung.id)
   const letztes = letztesMal(trainings, uebung.id, laufend.datum, laufend.vorlage?.id)
   const bestwert = hoechstesGewicht(trainings.flatMap((t) => t.eintraege).filter((e) => e.uebungId === uebung.id))
   const [notizOffen] = useState(eintrag.notiz !== '')
@@ -305,16 +309,19 @@ function Uebungsfokus({ laufend, eintrag, onChange }: FokusProps) {
   return (
     <>
       <h1>{uebung.name}</h1>
-      <p className="letztes-mal">
-        {letztes ? (
-          <>
-            Letztes Mal: <strong>{formatEintrag(letztes) || formatDatum(letztes.datum)}</strong>
-            {bestwert > 0 && <span className="neben">Bestwert {formatGewicht(bestwert)}</span>}
-          </>
-        ) : (
-          'Zum ersten Mal'
-        )}
-      </p>
+      <div className="letztes-mal-zeile">
+        <p className="letztes-mal">
+          {letztes ? (
+            <>
+              Letztes Mal: <strong>{formatEintrag(letztes) || formatDatum(letztes.datum)}</strong>
+              {bestwert > 0 && <span className="neben">Bestwert {formatGewicht(bestwert)}</span>}
+            </>
+          ) : (
+            'Zum ersten Mal'
+          )}
+        </p>
+        <Bilder kompakt name={uebung.name} bilder={bilder} />
+      </div>
       {eintrag.saetze.length > 0 && !istNachgetragen(laufend) && (
         <Vorschlag
           uebungId={uebung.id}

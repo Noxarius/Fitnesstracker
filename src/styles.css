@@ -1790,6 +1790,99 @@ body > #root > main:has(.recht) {
   font-style: normal;
 }
 
+/* ---------- Bilder ---------- */
+.bilder {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 7rem));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.bilder li {
+  display: grid;
+  justify-items: center;
+}
+
+.bild {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  background: var(--flaeche-2);
+  border: 1px solid var(--linie);
+  border-radius: 12px;
+}
+
+button.bild {
+  cursor: pointer;
+}
+
+.bild img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bild > span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-width: 20px;
+  padding: 0 5px;
+  color: var(--text);
+  background: rgb(14 14 15 / 0.85);
+  border-radius: 8px 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.letztes-mal-zeile {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bilder-kompakt {
+  flex: none;
+  width: 52px;
+}
+
+.bilder-gross {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.bilder-gross li {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.bilder-gross img {
+  display: block;
+  width: 100%;
+  height: min(62dvh, 34rem);
+  object-fit: contain;
+}
+
+.bilder-blaettern {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.bilder-hinweis {
+  margin-top: 8px;
+}
+
 /* ---------- Muskelkarte ---------- */
 .stufe-1 {
   --stufe: #8a3136;

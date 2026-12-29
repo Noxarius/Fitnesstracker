@@ -51,6 +51,8 @@ Impressum erreichbar. Lokal immer `localhost` statt `127.0.0.1` öffnen, sonst l
 
 - `uebungen`: für alle Angemeldeten sichtbar, ändern und löschen kann nur, wer sie erfasst hat. Gelöschte Übungen
   werden nur ausgeblendet (`archiviert`). Die Standardübungen stehen fest in `src/modell.ts`.
+- `uebungen/{id}/bilder/{1-4}`: höchstens vier Bilder pro Übung, als JPEG direkt in Firestore (kein kostenpflichtiger
+  Firebase-Speicher nötig). `src/bilder.ts` verkleinert sie vor dem Hochladen auf höchstens 200 kB.
 - `users/{uid}/…`: `vorlagen`, `trainings`, `koerperwerte`, `vitalwerte` und `ziele` (pro Übung, dazu `allgemein`), nur für den jeweiligen Nutzer.
 
 Die Zugriffsregeln stehen in `firestore.rules` und gelten erst nach dem Veröffentlichen:

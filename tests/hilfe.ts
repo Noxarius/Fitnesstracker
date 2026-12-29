@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { test as basis, expect, type Page } from '@playwright/test'
 
 export { expect }
@@ -23,10 +24,11 @@ export function anmelden(page: Page, name: string) {
   )
 }
 
-type Wert = string | number | boolean | null | Wert[] | { [feld: string]: Wert }
+type Wert = Buffer | string | number | boolean | null | Wert[] | { [feld: string]: Wert }
 
 function alsFeld(wert: Wert): object {
   if (wert === null) return { nullValue: null }
+  if (Buffer.isBuffer(wert)) return { bytesValue: wert.toString('base64') }
   if (Array.isArray(wert)) return { arrayValue: { values: wert.map(alsFeld) } }
   if (typeof wert === 'object') return { mapValue: { fields: felder(wert) } }
   if (typeof wert === 'number') return { doubleValue: wert }

@@ -1,21 +1,28 @@
 import { useState, type FormEvent } from 'react'
+import { bildPlaetze, useBilder } from '../../bilder'
 import { kategorien, useDaten, type Kategorie, type Uebung } from '../../daten'
 import { muskelgruppen, type Muskelgruppe } from '../../muskelgruppen'
 import Blatt from '../../ui/Blatt'
 import Icon from '../../ui/Icon'
 import { useMeldung } from '../../ui/Meldung'
+import BilderFeld, { type NeuesBild } from './BilderFeld'
 
 type Props = { uebung?: Uebung; onSchliessen: () => void; onGespeichert?: (id: string) => void }
 
 export default function UebungBlatt({ uebung, onSchliessen, onGespeichert }: Props) {
-  const { uid, uebungen, sichere } = useDaten()
+  const { uid, uebungen, sichere, sichereBilder } = useDaten()
   const melde = useMeldung()
   const [name, setName] = useState(uebung?.name ?? '')
   const [kategorie, setKategorie] = useState<Kategorie>(uebung?.kategorie ?? 'Kraft')
   const [hauptmuskeln, setHauptmuskeln] = useState(uebung?.hauptmuskeln ?? [])
   const [hilfsmuskeln, setHilfsmuskeln] = useState(uebung?.hilfsmuskeln ?? [])
   const [anleitung, setAnleitung] = useState(uebung?.anleitung ?? '')
+  const vorhandene = useBilder(uebung?.id)
+  const [entfernt, setEntfernt] = useState<string[]>([])
+  const [neueBilder, setNeueBilder] = useState<NeuesBild[]>([])
+  const [bilderLaden, setBilderLaden] = useState(false)
   const [fehler, setFehler] = useState('')
+  const behalten = vorhandene.bilder.filter((b) => !entfernt.includes(b.id))
   const istKraft = kategorie === 'Kraft'
 
   function speichern(event: FormEvent) {
@@ -43,6 +50,11 @@ export default function UebungBlatt({ uebung, onSchliessen, onGespeichert }: Pro
       },
       uebung?.id,
     )
+    // Neue Bilder füllen die freien Plätze, was danach noch entfernt ist, wird gelöscht
+    const frei = bildPlaetze.filter((platz) => !behalten.some((b) => b.id === platz))
+    const belegt = neueBilder.slice(0, frei.length).map((b, i) => ({ platz: frei[i], inhalt: b.daten }))
+    const leer = entfernt.filter((platz) => !belegt.some((b) => b.platz === platz))
+    sichereBilder(id, [...belegt, ...leer.map((platz) => ({ platz, inhalt: null }))])
     melde('Übung gespeichert')
     onSchliessen()
     onGespeichert?.(id)
@@ -80,6 +92,16 @@ export default function UebungBlatt({ uebung, onSchliessen, onGespeichert }: Pro
           <span>Anleitung und Tipps (optional)</span>
           <textarea rows={4} maxLength={2000} value={anleitung} onChange={(event) => setAnleitung(event.target.value)} />
         </label>
+        <BilderFeld
+          bilder={[...behalten, ...neueBilder]}
+          gesperrt={!vorhandene.aktuell}
+          onNeu={(neue) => setNeueBilder((alt) => [...alt, ...neue])}
+          onEntfernen={(id) => {
+            if (neueBilder.some((b) => b.id === id)) setNeueBilder((alt) => alt.filter((b) => b.id !== id))
+            else setEntfernt((alt) => [...alt, id])
+          }}
+          onLaedt={setBilderLaden}
+        />
         <p className="neben">Übungen sehen alle Nutzer. Ändern und löschen kannst nur du sie.</p>
         <div className="blatt-fuss">
           {fehler && (
@@ -88,7 +110,7 @@ export default function UebungBlatt({ uebung, onSchliessen, onGespeichert }: Pro
               {fehler}
             </p>
           )}
-          <button type="submit" className="knopf knopf-haupt knopf-breit">
+          <button type="submit" className="knopf knopf-haupt knopf-breit" disabled={bilderLaden}>
             Speichern
           </button>
         </div>

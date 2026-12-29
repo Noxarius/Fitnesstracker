@@ -1,7 +1,7 @@
 // Prüft firestore.rules gegen den Emulator, siehe tests/lauf.sh
 import fs from 'fs'
 import { initializeTestEnvironment, assertFails as F, assertSucceeds as S } from '@firebase/rules-unit-testing'
-import { doc, setDoc, getDoc, deleteDoc, collection, getDocs } from 'firebase/firestore'
+import { Bytes, doc, setDoc, getDoc, deleteDoc, collection, getDocs } from 'firebase/firestore'
 const env = await initializeTestEnvironment({ projectId: 'rules-test', firestore: { rules: fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } })
 const a = env.authenticatedContext('a').firestore(), b = env.authenticatedContext('b').firestore(), n = env.unauthenticatedContext().firestore()
 const ue = { name: 'Curl', kategorie: 'Kraft', hauptmuskeln: ['Bizeps'], hilfsmuskeln: [], ownerUid: 'a', archiviert: false }
@@ -10,6 +10,7 @@ const tr = { datum: '2026-12-29', erstelltAm: 1, eintraege: ein }
 const kw = { datum: '2026-12-29', erstelltAm: 1, gewicht: 80.5, fettanteil: null, muskelanteil: null }
 const vw = { datum: '2026-12-29', erstelltAm: 1, ruhepuls: 55, hrvVon: 40, hrvBis: 60 }
 const zi = { von: 8, bis: 12, schritt: 2.5 }
+const bild = (n) => ({ daten: Bytes.fromUint8Array(new Uint8Array(n)) })
 const T = [
  ['Ziele allgemein', S, () => setDoc(doc(a, 'users/a/ziele/allgemein'), { wochenziel: 3, pauseSek: 90 })],
  ['Ziele ohne Wochenziel', S, () => setDoc(doc(a, 'users/a/ziele/allgemein'), { wochenziel: null, pauseSek: 0 })],
@@ -33,6 +34,22 @@ const T = [
  ['Anleitung kein Text', F, () => setDoc(doc(a, 'uebungen/1'), { ...ue, anleitung: 5 })],
  ['fremd aendert Anleitung nicht', F, () => setDoc(doc(b, 'uebungen/1'), { ...ue, anleitung: 'x' })],
  ['Owner aendert', S, () => setDoc(doc(a, 'uebungen/1'), { ...ue, name: 'Curls', hauptmuskeln: ['Rücken', 'Gesäss'] })],
+ ['Bild anlegen', S, () => setDoc(doc(a, 'uebungen/1/bilder/1'), bild(300000))],
+ ['Bild ersetzen', S, () => setDoc(doc(a, 'uebungen/1/bilder/1'), bild(10))],
+ ['Bild fremd liest', S, () => getDocs(collection(b, 'uebungen/1/bilder'))],
+ ['Bild anonym liest nicht', F, () => getDocs(collection(n, 'uebungen/1/bilder'))],
+ ['Bild fremd schreibt nicht', F, () => setDoc(doc(b, 'uebungen/1/bilder/2'), bild(10))],
+ ['Bild fremd ersetzt nicht', F, () => setDoc(doc(b, 'uebungen/1/bilder/1'), bild(10))],
+ ['Bild fremd loescht nicht', F, () => deleteDoc(doc(b, 'uebungen/1/bilder/1'))],
+ ['Bild anonym schreibt nicht', F, () => setDoc(doc(n, 'uebungen/1/bilder/2'), bild(10))],
+ ['fuenftes Bild', F, () => setDoc(doc(a, 'uebungen/1/bilder/5'), bild(10))],
+ ['Bild zu gross', F, () => setDoc(doc(a, 'uebungen/1/bilder/2'), bild(300001))],
+ ['Bild leer', F, () => setDoc(doc(a, 'uebungen/1/bilder/2'), bild(0))],
+ ['Bild kein Bytes', F, () => setDoc(doc(a, 'uebungen/1/bilder/2'), { daten: 'x' })],
+ ['Bild Zusatzfeld', F, () => setDoc(doc(a, 'uebungen/1/bilder/2'), { ...bild(10), x: 1 })],
+ ['Bild ohne Uebung', F, () => setDoc(doc(a, 'uebungen/fehlt/bilder/1'), bild(10))],
+ ['Bild bei Standarduebung', F, () => setDoc(doc(a, 'uebungen/standard-velo/bilder/1'), bild(10))],
+ ['Bild loeschen', S, () => deleteDoc(doc(a, 'uebungen/1/bilder/1'))],
  ['Owner archiviert', S, () => setDoc(doc(a, 'uebungen/1'), { ...ue, archiviert: true })],
  ['hart loeschen nicht', F, () => deleteDoc(doc(a, 'uebungen/1'))],
  ['alte Sammlung gesperrt', F, () => getDoc(doc(a, 'users/a/sessions/1'))],

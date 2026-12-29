@@ -4,6 +4,7 @@ rules_version = '2';
 // Alles unter users/{uid} liest und schreibt nur dieser User. Alles andere ist gesperrt.
 //
 // uebungen/{id}:                 name, kategorie, hauptmuskeln, hilfsmuskeln, ownerUid, archiviert, anleitung?
+// uebungen/{id}/bilder/{1-4}:    daten (JPEG, höchstens 300 kB), ändern kann sie nur, wem die Übung gehört
 // users/{uid}/vorlagen/{id}:     name, eintraege
 // users/{uid}/trainings/{id}:    datum, erstelltAm, eintraege, vorlage? { id, name }
 //                                (dauerMin: Trainingsdauer aus älteren Versionen, wird nicht mehr erfasst)
@@ -106,6 +107,20 @@ service cloud.firestore {
         && istUebung(request.resource.data);
       // Gelöscht wird mit archiviert = true, damit Trainings anderer User die Übung behalten
       allow delete: if false;
+
+      match /bilder/{platz} {
+        function istEigene() {
+          return request.auth != null
+            && get(/databases/$(database)/documents/uebungen/$(id)).data.ownerUid == request.auth.uid;
+        }
+        allow read: if request.auth != null;
+        allow create, update: if platz in ['1', '2', '3', '4']
+          && hatFelder(request.resource.data, ['daten'], [])
+          && request.resource.data.daten is bytes
+          && request.resource.data.daten.size() > 0 && request.resource.data.daten.size() <= 300000
+          && istEigene();
+        allow delete: if istEigene();
+      }
     }
 
     match /users/{uid} {

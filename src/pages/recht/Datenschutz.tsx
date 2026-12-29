@@ -32,9 +32,11 @@ export default function Datenschutz() {
         Werte löschst.
       </p>
       <p>
-        Übungen, die du erfasst, sind für alle angemeldeten Nutzer sichtbar, zusammen mit deiner Benutzerkennung, aber ohne
-        Namen oder E-Mail-Adresse. Trag dort keine persönlichen Angaben ein. Löschst du eine Übung, ist sie nicht mehr
-        wählbar, bleibt aber gespeichert, damit bestehende Trainings anderer Nutzer vollständig bleiben. Alle übrigen Daten
+        Übungen, die du erfasst, sind mit Anleitung und Bildern für alle angemeldeten Nutzer sichtbar, zusammen mit deiner Benutzerkennung, aber ohne
+        Namen oder E-Mail-Adresse. Trag dort keine persönlichen Angaben ein
+        und lade keine Bilder hoch, auf denen andere Personen erkennbar sind. Die App verkleinert Bilder vor dem Hochladen und
+        entfernt dabei Zusatzangaben wie den Aufnahmeort. Einzelne Bilder kannst du jederzeit löschen. Löschst du eine Übung, ist sie nicht mehr
+        wählbar, bleibt aber mit ihren Bildern gespeichert, damit bestehende Trainings anderer Nutzer vollständig bleiben. Alle übrigen Daten
         kannst du in der App jederzeit ändern und löschen, Trainings, Körper- und Vitalwerte zudem als Datei sichern; sonst bleiben sie gespeichert, bis du die Löschung deines Kontos
         verlangst.
       </p>
