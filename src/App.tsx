@@ -8,7 +8,8 @@ import { Laden } from './ui/Seite'
 import Login from './pages/Login'
 import Startseite from './pages/Startseite'
 import Vorlagen from './pages/trainings/Vorlagen'
-import Trainieren from './pages/trainings/Trainieren'
+import Trainieren from './pages/trainieren/Trainieren'
+import Abschluss from './pages/trainieren/Abschluss'
 import Verlauf from './pages/trainings/Verlauf'
 import Uebungen from './pages/Uebungen'
 import Koerper from './pages/Koerper'
@@ -45,7 +46,8 @@ export default function App() {
               <Route path="/" element={<Startseite />} />
               <Route path="/verlauf" element={<Verlauf />} />
               <Route path="/trainieren" element={<Trainieren />} />
-              <Route path="/trainieren/vorlagen" element={<Vorlagen />} />
+              <Route path="/trainieren/vorlagen/*" element={<Vorlagen />} />
+              <Route path="/trainieren/abschluss/:id" element={<Abschluss />} />
               <Route path="/uebungen" element={<Uebungen />} />
               <Route path="/koerper" element={<Koerper />} />
               <Route path="/einstellungen" element={<Einstellungen />} />

@@ -5,7 +5,7 @@ rules_version = '2';
 //
 // uebungen/{id}:                 name, kategorie, hauptmuskeln, hilfsmuskeln, ownerUid, archiviert, anleitung?
 // users/{uid}/vorlagen/{id}:     name, eintraege
-// users/{uid}/trainings/{id}:    datum, erstelltAm, eintraege, vorlage? { id, name }
+// users/{uid}/trainings/{id}:    datum, erstelltAm, eintraege, vorlage? { id, name }, dauerMin?
 // users/{uid}/koerperwerte/{id}: datum, erstelltAm, gewicht, fettanteil, muskelanteil (Zahl oder null)
 // users/{uid}/vitalwerte/{id}:   datum, erstelltAm, ruhepuls, hrvVon, hrvBis (Zahl oder null)
 service cloud.firestore {
@@ -57,9 +57,10 @@ service cloud.firestore {
     }
 
     function istTraining(d) {
-      return hatFelder(d, ['datum', 'erstelltAm', 'eintraege'], ['vorlage'])
+      return hatFelder(d, ['datum', 'erstelltAm', 'eintraege'], ['vorlage', 'dauerMin'])
         && istDatiert(d)
         && istEintraege(d.eintraege)
+        && (!('dauerMin' in d) || (d.dauerMin is number && d.dauerMin >= 0 && d.dauerMin <= 1440))
         && (!('vorlage' in d)
           || (d.vorlage is map && hatFelder(d.vorlage, ['id', 'name'], [])
             && d.vorlage.id is string && d.vorlage.id.size() <= 100 && istName(d.vorlage.name)));
