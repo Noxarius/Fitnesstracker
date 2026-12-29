@@ -1,5 +1,7 @@
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router'
+import { useBenutzer } from './anmeldung'
 import { DatenProvider } from './daten'
+import Login from './pages/Login'
 import Startseite from './pages/Startseite'
 import Trainings from './pages/trainings/Trainings'
 import Vorlagen from './pages/trainings/Vorlagen'
@@ -13,8 +15,34 @@ import Datenschutz from './pages/recht/Datenschutz'
 import Impressum from './pages/recht/Impressum'
 
 export default function App() {
+  const benutzer = useBenutzer()
+
+  if (benutzer === undefined) return <main>Wird geladen …</main>
+
+  // Ohne Anmeldung sind nur Login, Datenschutz und Impressum erreichbar
+  if (!benutzer) {
+    return (
+      <>
+        <header>
+          <span className="logo">Fitnesstracker</span>
+          <nav aria-label="Hauptnavigation">
+            <NavLink to="/" end>Anmelden</NavLink>
+          </nav>
+        </header>
+        <main>
+          <Routes>
+            <Route path="/datenschutz" element={<Datenschutz />} />
+            <Route path="/impressum" element={<Impressum />} />
+            <Route path="*" element={<Login />} />
+          </Routes>
+        </main>
+        <Fusszeile />
+      </>
+    )
+  }
+
   return (
-    <DatenProvider>
+    <DatenProvider key={benutzer.uid} uid={benutzer.uid}>
       <header>
         <span className="logo">Fitnesstracker</span>
         <nav aria-label="Hauptnavigation">
@@ -42,10 +70,16 @@ export default function App() {
           <Route path="*" element={<NichtGefunden />} />
         </Routes>
       </main>
-      <footer>
-        <Link to="/datenschutz">Datenschutz</Link>
-        <Link to="/impressum">Impressum</Link>
-      </footer>
+      <Fusszeile />
     </DatenProvider>
+  )
+}
+
+function Fusszeile() {
+  return (
+    <footer>
+      <Link to="/datenschutz">Datenschutz</Link>
+      <Link to="/impressum">Impressum</Link>
+    </footer>
   )
 }

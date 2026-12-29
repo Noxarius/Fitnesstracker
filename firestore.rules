@@ -1,53 +1,114 @@
 rules_version = '2';
 
-// Jeder User liest und schreibt nur unter users/{seine uid}.
-// Einzige Ausnahme: eigene Übungen in sharedExercises sehen alle Angemeldeten. Alles andere ist gesperrt.
+// Übungen (uebungen) sehen alle Angemeldeten, ändern kann sie nur, wer sie erfasst hat.
+// Alles unter users/{uid} liest und schreibt nur dieser User. Alles andere ist gesperrt.
+//
+// uebungen/{id}:                 name, kategorie, hauptmuskeln, hilfsmuskeln, ownerUid, archiviert
+// users/{uid}/vorlagen/{id}:     name, eintraege
+// users/{uid}/trainings/{id}:    datum, erstelltAm, eintraege, vorlage? { id, name }
+// users/{uid}/koerperwerte/{id}: datum, erstelltAm, gewicht, fettanteil, muskelanteil (Zahl oder null)
+// users/{uid}/vitalwerte/{id}:   datum, erstelltAm, ruhepuls, hrvVon, hrvBis (Zahl oder null)
 service cloud.firestore {
   match /databases/{database}/documents {
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
 
-    // Profil (Name, E-Mail, Foto aus dem Google-Konto)
-    match /users/{uid} {
-      allow read, write: if isOwner(uid);
-
-      // Trainingsdaten: nur die Tabellen der App, keine beliebigen Sammlungen
-      match /{table}/{docId} {
-        allow read, write: if isOwner(uid) && table in [
-          'exercises', 'customCardioActivities', 'settings', 'sessions', 'strengthEntries',
-          'sets', 'cardioEntries', 'postWorkouts', 'bodyMeasurements', 'templates'
-        ];
-      }
+    function hatFelder(d, pflicht, optional) {
+      return d.keys().hasAll(pflicht) && d.keys().hasOnly(pflicht.concat(optional));
     }
 
-    // Geteilte Übungen: alle Angemeldeten lesen, nur wer sie angelegt hat, ändert sie.
-    // Gelöscht wird mit archived = true, damit fremde Trainings die Übung behalten.
-    function validSharedExercise(id) {
-      let d = request.resource.data;
-      return d.keys().hasOnly(['id', 'name', 'nameEn', 'equipment', 'primaryMuscles', 'secondaryMuscles', 'tips', 'ownerUid', 'archived'])
-        && d.keys().hasAll(['id', 'name', 'equipment', 'primaryMuscles', 'secondaryMuscles', 'tips', 'ownerUid', 'archived'])
-        && d.id == id
-        && !id.matches('std-.*') // Standardübungen darf niemand überschreiben
+    function istName(text) {
+      return text is string && text.size() > 0 && text.size() <= 60;
+    }
+
+    function istDatiert(d) {
+      return d.datum is string && d.datum.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && d.erstelltAm is number;
+    }
+
+    function istEintraege(liste) {
+      return liste is list && liste.size() > 0 && liste.size() <= 200;
+    }
+
+    function istWert(wert, min, max) {
+      return wert == null || (wert is number && wert >= min && wert <= max);
+    }
+
+    function istMuskelliste(liste) {
+      return liste is list && liste.size() <= 11 && liste.hasOnly([
+        'Brust', 'Rücken', 'Schultern', 'Bizeps', 'Trizeps', 'Unterarme',
+        'Bauch', 'Gesäss', 'Quadrizeps', 'Beinbeuger', 'Waden'
+      ]);
+    }
+
+    function istUebung(d) {
+      return hatFelder(d, ['name', 'kategorie', 'hauptmuskeln', 'hilfsmuskeln', 'ownerUid', 'archiviert'], [])
+        && istName(d.name)
+        && d.kategorie in ['Ausdauer', 'Kraft']
+        && istMuskelliste(d.hauptmuskeln)
+        && istMuskelliste(d.hilfsmuskeln)
         && d.ownerUid == request.auth.uid
-        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
-        && (!('nameEn' in d) || (d.nameEn is string && d.nameEn.size() <= 80))
-        && d.equipment in ['langhantel', 'kurzhantel', 'kabel', 'maschine', 'koerpergewicht', 'sonstiges']
-        && d.primaryMuscles is list && d.primaryMuscles.size() > 0 && d.primaryMuscles.size() <= 30
-        && d.primaryMuscles.join('').size() <= 1000
-        && d.secondaryMuscles is list && d.secondaryMuscles.size() <= 30
-        && d.secondaryMuscles.join('').size() <= 1000
-        && d.tips is list && d.tips.size() <= 20 && d.tips.join('').size() <= 4000
-        && d.archived is bool;
+        && d.archiviert is bool;
     }
-    match /sharedExercises/{id} {
+
+    function istVorlage(d) {
+      return hatFelder(d, ['name', 'eintraege'], []) && istName(d.name) && istEintraege(d.eintraege);
+    }
+
+    function istTraining(d) {
+      return hatFelder(d, ['datum', 'erstelltAm', 'eintraege'], ['vorlage'])
+        && istDatiert(d)
+        && istEintraege(d.eintraege)
+        && (!('vorlage' in d)
+          || (d.vorlage is map && hatFelder(d.vorlage, ['id', 'name'], [])
+            && d.vorlage.id is string && d.vorlage.id.size() <= 100 && istName(d.vorlage.name)));
+    }
+
+    function istKoerperwerte(d) {
+      return hatFelder(d, ['datum', 'erstelltAm', 'gewicht', 'fettanteil', 'muskelanteil'], [])
+        && istDatiert(d)
+        && istWert(d.gewicht, 1, 500)
+        && istWert(d.fettanteil, 0, 100)
+        && istWert(d.muskelanteil, 0, 100);
+    }
+
+    function istVitalwerte(d) {
+      return hatFelder(d, ['datum', 'erstelltAm', 'ruhepuls', 'hrvVon', 'hrvBis'], [])
+        && istDatiert(d)
+        && istWert(d.ruhepuls, 20, 250)
+        && istWert(d.hrvVon, 1, 500)
+        && istWert(d.hrvBis, 1, 500);
+    }
+
+    match /uebungen/{id} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null && validSharedExercise(id);
-      allow update: if request.auth != null && resource.data.ownerUid == request.auth.uid && validSharedExercise(id);
+      // «standard-…» sind die Übungen, die fest zur App gehören
+      allow create: if request.auth != null && !id.matches('standard-.*') && istUebung(request.resource.data);
+      allow update: if request.auth != null && resource.data.ownerUid == request.auth.uid
+        && istUebung(request.resource.data);
+      // Gelöscht wird mit archiviert = true, damit Trainings anderer User die Übung behalten
       allow delete: if false;
     }
 
-    // Alles andere: kein Zugriff
+    match /users/{uid} {
+      match /vorlagen/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && istVorlage(request.resource.data);
+      }
+      match /trainings/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && istTraining(request.resource.data);
+      }
+      match /koerperwerte/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && istKoerperwerte(request.resource.data);
+      }
+      match /vitalwerte/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && istVitalwerte(request.resource.data);
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

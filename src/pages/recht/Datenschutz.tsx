@@ -15,9 +15,34 @@ export default function Datenschutz() {
 
       <h2>Deine Trainingsdaten</h2>
       <p>
-        Übungen, Vorlagen, Trainings und Körperwerte, die du in der App erfasst, bleiben in deinem Browser. Sie werden nicht
-        an einen Server übertragen, nicht gespeichert und sind nach dem Schliessen oder Neuladen der Seite wieder weg. Es
-        gibt kein Konto und keine Anmeldung.
+        Vorlagen, Trainings mit Notizen sowie Körper- und Vitalwerte, die du in der App erfasst, werden in der Datenbank
+        Cloud Firestore von Google in Rechenzentren in der EU gespeichert und deinem Benutzerkonto zugeordnet. Andere Nutzer
+        können sie nicht sehen; als Betreiber habe ich technisch Zugriff auf die Datenbank. Sie dienen allein dazu, dir dein
+        Training anzuzeigen (Art. 6 Abs. 1 lit. b DSGVO).
+      </p>
+      <p>
+        Körper- und Vitalwerte sind Gesundheitsdaten. Ihre Angabe ist freiwillig; mit dem Speichern willigst du ein, dass sie
+        dafür bearbeitet werden (Art. 9 Abs. 2 lit. a DSGVO). Du kannst die Einwilligung jederzeit widerrufen, indem du die
+        Werte löschst.
+      </p>
+      <p>
+        Übungen, die du erfasst, sind für alle angemeldeten Nutzer sichtbar, zusammen mit deiner Benutzerkennung, aber ohne
+        Namen oder E-Mail-Adresse. Trag dort keine persönlichen Angaben ein. Löschst du eine Übung, ist sie nicht mehr
+        wählbar, bleibt aber gespeichert, damit bestehende Trainings anderer Nutzer vollständig bleiben. Alle übrigen Daten
+        kannst du in der App jederzeit ändern und löschen; sonst bleiben sie gespeichert, bis du die Löschung deines Kontos
+        verlangst.
+      </p>
+
+      <h2>Anmeldung mit Google</h2>
+      <p>
+        Die App lässt sich nur mit einem Google-Konto nutzen. Für die Anmeldung wird Firebase Authentication von Google
+        verwendet. Dabei werden Name, E-Mail-Adresse, Profilbild und eine Benutzerkennung aus deinem Google-Konto sowie
+        IP-Adresse, Browserangaben und Zeitpunkte der Anmeldung verarbeitet und bei Google gespeichert, auch in den USA. Das
+        dient allein dazu, dir den Zugang zur App zu geben (Art. 6 Abs. 1 lit. b DSGVO). Dein Passwort erhält die App nicht.
+      </p>
+      <p>
+        Damit du angemeldet bleibst, speichert die App die Anmeldedaten in deinem Browser, bis du dich abmeldest. Dein
+        Benutzerkonto bleibt gespeichert, bis du seine Löschung verlangst; eine E-Mail an die Adresse oben genügt.
       </p>
 
       <h2>Hosting und Server-Protokolle</h2>
@@ -38,7 +63,8 @@ export default function Datenschutz() {
       </p>
 
       <h2>Cookies, Analyse und Werbung</h2>
-      <p>Die App setzt keine Cookies, verwendet keine Analyse- oder Tracking-Werkzeuge und zeigt keine Werbung.</p>
+      <p>Die App selbst setzt keine Cookies, verwendet keine Analyse- oder Tracking-Werkzeuge und zeigt keine Werbung. Im
+        Anmeldefenster von Google kann Google eigene Cookies setzen.</p>
 
       <h2>Kontakt per E-Mail</h2>
       <p>
@@ -60,8 +86,7 @@ export default function Datenschutz() {
 
       <h2>Änderungen</h2>
       <p>
-        Diese Erklärung wird angepasst, sobald die App neue Funktionen erhält, die Daten anders bearbeiten, zum Beispiel
-        eine Anmeldung oder eine Speicherung in der Cloud.
+        Diese Erklärung wird angepasst, sobald die App neue Funktionen erhält, die Daten anders bearbeiten.
       </p>
       <p>Stand: 29. Dezember 2026</p>
 

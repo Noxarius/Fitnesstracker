@@ -1,122 +1,197 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { addDoc, collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore'
+import { db } from './firebase'
 import type { Muskelgruppe } from './muskelgruppen'
 
 export const kategorien = ['Ausdauer', 'Kraft'] as const
 export type Kategorie = (typeof kategorien)[number]
 
 export type Uebung = {
+  id: string
   name: string
   kategorie: Kategorie
-  // Nur bei Kraftübungen
-  hauptmuskeln?: Muskelgruppe[]
-  hilfsmuskeln?: Muskelgruppe[]
+  // Bei Ausdauerübungen leer
+  hauptmuskeln: Muskelgruppe[]
+  hilfsmuskeln: Muskelgruppe[]
+  // Wer die Übung erfasst hat, fehlt bei Standardübungen
+  ownerUid?: string
+  // Gelöscht: nicht mehr wählbar, bleibt aber in bestehenden Trainings und Vorlagen sichtbar
+  archiviert: boolean
 }
 
 export type Satz = { wiederholungen: number; gewicht: number }
 
 // Eine Übung innerhalb einer Vorlage oder eines Trainings
 export type Eintrag = {
-  uebung: string
+  uebungId: string
   // Nur bei Kraftübungen
   saetze?: Satz[]
   // Nur in Trainings
   notiz?: string
 }
 
-export type Vorlage = { name: string; eintraege: Eintrag[] }
+export type Vorlage = { id: string; name: string; eintraege: Eintrag[] }
 
-export type Training = { datum: string; vorlage?: string; eintraege: Eintrag[] }
+// Name zum Zeitpunkt des Trainings, die Vorlage selbst kann später gelöscht sein
+type VorlagenVerweis = { id: string; name: string }
+
+export type Training = {
+  id: string
+  datum: string
+  erstelltAm: number
+  vorlage?: VorlagenVerweis
+  eintraege: Eintrag[]
+}
+
+export type Koerperwerte = {
+  gewicht: number | null
+  fettanteil: number | null
+  muskelanteil: number | null
+}
+
+export type Vitalwerte = {
+  ruhepuls: number | null
+  hrvVon: number | null
+  hrvBis: number | null
+}
+
+export type Messung<T> = T & { id: string; datum: string; erstelltAm: number }
 
 // Formularzustand eines Eintrags, Zahlen als Text solange getippt wird
 export type SatzEntwurf = { wiederholungen: string; gewicht: string }
 
-export type EintragEntwurf = { uebung: string; saetze: SatzEntwurf[]; notiz: string }
+export type EintragEntwurf = { uebungId: string; saetze: SatzEntwurf[]; notiz: string }
 
-export type LaufendesTraining = { datum: string; vorlage?: string; eintraege: EintragEntwurf[] }
-
-const beispielUebungen: Uebung[] = [
-  { name: 'Laufband', kategorie: 'Ausdauer' },
-  { name: 'Velo', kategorie: 'Ausdauer' },
-  { name: 'Rudergerät', kategorie: 'Ausdauer' },
-  {
-    name: 'Chestpress',
-    kategorie: 'Kraft',
-    hauptmuskeln: ['Brust'],
-    hilfsmuskeln: ['Schultern', 'Trizeps'],
-  },
-  {
-    name: 'Beinpresse',
-    kategorie: 'Kraft',
-    hauptmuskeln: ['Quadrizeps', 'Gesäss'],
-    hilfsmuskeln: ['Beinbeuger', 'Waden'],
-  },
-  {
-    name: 'Latzug',
-    kategorie: 'Kraft',
-    hauptmuskeln: ['Rücken'],
-    hilfsmuskeln: ['Bizeps', 'Unterarme'],
-  },
-]
-
-function gleicheSaetze(anzahl: number, wiederholungen: number, gewicht: number): Satz[] {
-  return Array.from({ length: anzahl }, () => ({ wiederholungen, gewicht }))
+// Ohne id: laufendes, noch nicht gespeichertes Training
+export type TrainingEntwurf = {
+  id?: string
+  datum: string
+  erstelltAm?: number
+  vorlage?: VorlagenVerweis
+  eintraege: EintragEntwurf[]
 }
 
-const beispielVorlagen: Vorlage[] = [
-  {
-    name: 'Ganzkörper',
-    eintraege: [
-      { uebung: 'Laufband' },
-      { uebung: 'Chestpress', saetze: gleicheSaetze(3, 10, 37.5) },
-      { uebung: 'Beinpresse', saetze: gleicheSaetze(3, 10, 90) },
-    ],
-  },
+// Gehören fest zur App und stehen immer allen zur Verfügung
+const standardUebungen: Uebung[] = [
+  ausdauer('laufband', 'Laufband'),
+  ausdauer('velo', 'Velo'),
+  ausdauer('rudergeraet', 'Rudergerät'),
+  kraft('chestpress', 'Chestpress', ['Brust'], ['Schultern', 'Trizeps']),
+  kraft('beinpresse', 'Beinpresse', ['Quadrizeps', 'Gesäss'], ['Beinbeuger', 'Waden']),
+  kraft('latzug', 'Latzug', ['Rücken'], ['Bizeps', 'Unterarme']),
 ]
 
-const beispielTrainings: Training[] = [
-  {
-    datum: '2026-12-21',
-    vorlage: 'Ganzkörper',
-    eintraege: [
-      { uebung: 'Laufband' },
-      { uebung: 'Chestpress', saetze: gleicheSaetze(3, 10, 37.5) },
-      { uebung: 'Beinpresse', saetze: gleicheSaetze(3, 10, 90) },
-    ],
-  },
-  {
-    datum: '2026-12-26',
-    vorlage: 'Ganzkörper',
-    eintraege: [
-      { uebung: 'Laufband' },
-      { uebung: 'Chestpress', saetze: gleicheSaetze(3, 10, 40), notiz: 'Sitz auf Stufe 4' },
-      { uebung: 'Beinpresse', saetze: gleicheSaetze(3, 10, 100) },
-    ],
-  },
-]
+function ausdauer(id: string, name: string): Uebung {
+  return { id: `standard-${id}`, name, kategorie: 'Ausdauer', hauptmuskeln: [], hilfsmuskeln: [], archiviert: false }
+}
 
-// Daten leben nur im Arbeitsspeicher, beim Neuladen gelten wieder die Beispiele
-function useDatenZustand() {
-  const [uebungen, setUebungen] = useState(beispielUebungen)
-  const [vorlagen, setVorlagen] = useState(beispielVorlagen)
-  const [trainings, setTrainings] = useState(beispielTrainings)
-  const [laufend, setLaufend] = useState<LaufendesTraining | null>(null)
+function kraft(id: string, name: string, hauptmuskeln: Muskelgruppe[], hilfsmuskeln: Muskelgruppe[]): Uebung {
+  return { id: `standard-${id}`, name, kategorie: 'Kraft', hauptmuskeln, hilfsmuskeln, archiviert: false }
+}
 
-  return {
-    uebungen,
-    setUebungen,
-    vorlagen,
-    setVorlagen,
-    trainings,
-    setTrainings,
+// Hält eine Sammlung laufend aktuell. daten fehlt, bis der Server geantwortet hat
+function useSammlung<T>(pfad: string) {
+  const [stand, setStand] = useState<{ daten?: T[]; fehler?: boolean }>({})
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, pfad),
+        { includeMetadataChanges: true },
+        (snapshot) =>
+          setStand((alt) =>
+            // Ohne Verbindung meldet Firestore zuerst eine leere Sammlung, das wäre irreführend
+            snapshot.metadata.fromCache && !alt.daten
+              ? alt
+              : { daten: snapshot.docs.map((d) => ({ ...d.data(), id: d.id }) as T) },
+          ),
+        (e) => {
+          console.error(e)
+          setStand({ fehler: true })
+        },
+      ),
+    [pfad],
+  )
+  return stand
+}
+
+function nachName(a: { name: string }, b: { name: string }) {
+  return a.name.localeCompare(b.name, 'de')
+}
+
+// Älteste zuerst, bei gleichem Datum das zuerst gespeicherte
+function nachDatum(a: { datum: string; erstelltAm: number }, b: { datum: string; erstelltAm: number }) {
+  return a.datum.localeCompare(b.datum) || a.erstelltAm - b.erstelltAm
+}
+
+// Persönliche Daten liegen unter users/{uid}, Übungen gemeinsam für alle
+type Sammlung = 'uebungen' | 'vorlagen' | 'trainings' | 'koerperwerte' | 'vitalwerte'
+
+type Daten = {
+  uid: string
+  // Wählbare Übungen, ohne gelöschte
+  uebungen: Uebung[]
+  // Findet auch gelöschte Übungen
+  findeUebung: (id: string) => Uebung
+  vorlagen: Vorlage[]
+  trainings: Training[]
+  koerperwerte: Messung<Koerperwerte>[]
+  vitalwerte: Messung<Vitalwerte>[]
+  laufend: TrainingEntwurf | null
+  setLaufend: (training: TrainingEntwurf | null) => void
+  // Mit id wird der bestehende Eintrag ersetzt
+  speichern: (sammlung: Sammlung, daten: object, id?: string) => Promise<unknown>
+  loeschen: (sammlung: Exclude<Sammlung, 'uebungen'>, id: string) => Promise<void>
+}
+
+const DatenContext = createContext<Daten | null>(null)
+
+export function DatenProvider({ uid, children }: { uid: string; children: ReactNode }) {
+  const pfad = (sammlung: Sammlung) => (sammlung === 'uebungen' ? sammlung : `users/${uid}/${sammlung}`)
+
+  const uebungen = useSammlung<Uebung>(pfad('uebungen'))
+  const vorlagen = useSammlung<Vorlage>(pfad('vorlagen'))
+  const trainings = useSammlung<Training>(pfad('trainings'))
+  const koerperwerte = useSammlung<Messung<Koerperwerte>>(pfad('koerperwerte'))
+  const vitalwerte = useSammlung<Messung<Vitalwerte>>(pfad('vitalwerte'))
+  const [laufend, setLaufend] = useState<TrainingEntwurf | null>(null)
+
+  if ([uebungen, vorlagen, trainings, koerperwerte, vitalwerte].some((s) => s.fehler)) {
+    return (
+      <main>
+        <p role="alert">Deine Daten konnten nicht geladen werden. Bitte lade die Seite neu.</p>
+      </main>
+    )
+  }
+  if (!uebungen.daten || !vorlagen.daten || !trainings.daten || !koerperwerte.daten || !vitalwerte.daten) {
+    return <main>Wird geladen …</main>
+  }
+
+  const alleUebungen = [...standardUebungen, ...uebungen.daten].sort(nachName)
+
+  const daten: Daten = {
+    uid,
+    uebungen: alleUebungen.filter((u) => !u.archiviert),
+    findeUebung: (id) =>
+      alleUebungen.find((u) => u.id === id) ?? {
+        id,
+        name: 'Unbekannte Übung',
+        kategorie: 'Ausdauer',
+        hauptmuskeln: [],
+        hilfsmuskeln: [],
+        archiviert: true,
+      },
+    vorlagen: vorlagen.daten.toSorted(nachName),
+    trainings: trainings.daten.toSorted(nachDatum),
+    koerperwerte: koerperwerte.daten.toSorted(nachDatum),
+    vitalwerte: vitalwerte.daten.toSorted(nachDatum),
     laufend,
     setLaufend,
+    speichern: (sammlung, inhalt, id) =>
+      id ? setDoc(doc(db, pfad(sammlung), id), inhalt) : addDoc(collection(db, pfad(sammlung)), inhalt),
+    loeschen: (sammlung, id) => deleteDoc(doc(db, pfad(sammlung), id)),
   }
-}
 
-const DatenContext = createContext<ReturnType<typeof useDatenZustand> | null>(null)
-
-export function DatenProvider({ children }: { children: ReactNode }) {
-  return <DatenContext value={useDatenZustand()}>{children}</DatenContext>
+  return <DatenContext value={daten}>{children}</DatenContext>
 }
 
 export function useDaten() {
@@ -127,7 +202,7 @@ export function useDaten() {
 
 export function zuEntwurf(eintrag: Eintrag): EintragEntwurf {
   return {
-    uebung: eintrag.uebung,
+    uebungId: eintrag.uebungId,
     saetze: (eintrag.saetze ?? []).map((s) => ({
       wiederholungen: String(s.wiederholungen),
       gewicht: String(s.gewicht),
@@ -137,7 +212,7 @@ export function zuEntwurf(eintrag: Eintrag): EintragEntwurf {
 }
 
 export function zuEintrag(entwurf: EintragEntwurf): Eintrag {
-  const eintrag: Eintrag = { uebung: entwurf.uebung }
+  const eintrag: Eintrag = { uebungId: entwurf.uebungId }
   if (entwurf.saetze.length > 0) {
     eintrag.saetze = entwurf.saetze.map((s) => ({
       wiederholungen: Number(s.wiederholungen),
@@ -151,15 +226,15 @@ export function zuEintrag(entwurf: EintragEntwurf): Eintrag {
 // Jüngster Eintrag einer Übung bis und mit Datum, wahlweise nur aus Trainings mit einer Vorlage
 export function letzterEintrag(
   trainings: Training[],
-  uebung: string,
+  uebungId: string,
   bisDatum: string,
-  vorlage?: string,
+  vorlageId?: string,
 ) {
   let letzter: (Eintrag & { datum: string }) | undefined
   for (const training of trainings) {
     if (training.datum > bisDatum) continue
-    if (vorlage !== undefined && training.vorlage !== vorlage) continue
-    const eintrag = training.eintraege.find((e) => e.uebung === uebung)
+    if (vorlageId !== undefined && training.vorlage?.id !== vorlageId) continue
+    const eintrag = training.eintraege.find((e) => e.uebungId === uebungId)
     // Bei gleichem Datum zählt das zuletzt gespeicherte Training
     if (eintrag && (!letzter || training.datum >= letzter.datum)) {
       letzter = { ...eintrag, datum: training.datum }
@@ -175,7 +250,7 @@ export function eintraegeAusVorlage(
   datum: string,
 ): EintragEntwurf[] {
   return vorlage.eintraege.map((eintrag) => {
-    const letzte = letzterEintrag(trainings, eintrag.uebung, datum, vorlage.name)?.saetze
+    const letzte = letzterEintrag(trainings, eintrag.uebungId, datum, vorlage.id)?.saetze
     const saetze = eintrag.saetze?.map((satz, index) => ({
       ...satz,
       // Hatte das letzte Training weniger Sätze, gilt dessen letzter Satz
@@ -187,6 +262,12 @@ export function eintraegeAusVorlage(
 
 export function hoechstesGewicht(eintraege: Eintrag[]) {
   return Math.max(0, ...eintraege.flatMap((e) => e.saetze ?? []).map((s) => s.gewicht))
+}
+
+export function heute() {
+  const jetzt = new Date()
+  const zweistellig = (zahl: number) => String(zahl).padStart(2, '0')
+  return `${jetzt.getFullYear()}-${zweistellig(jetzt.getMonth() + 1)}-${zweistellig(jetzt.getDate())}`
 }
 
 export function formatDatum(datum: string) {

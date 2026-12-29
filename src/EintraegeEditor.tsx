@@ -9,6 +9,7 @@ import {
   useDaten,
   zuEntwurf,
   type EintragEntwurf,
+  type TrainingEntwurf,
 } from './daten'
 import SaetzeEditor from './SaetzeEditor'
 
@@ -16,7 +17,7 @@ type Props = {
   eintraege: EintragEntwurf[]
   onChange: (eintraege: EintragEntwurf[]) => void
   // Nur beim Trainieren: schaltet Notizen, letzte Werte und Bestwert ein
-  training?: { datum: string; vorlage?: string }
+  training?: TrainingEntwurf
 }
 
 // Enter in einem Feld soll nicht versehentlich das ganze Formular speichern
@@ -25,28 +26,30 @@ function verhindereAbsenden(event: KeyboardEvent) {
 }
 
 export default function EintraegeEditor({ eintraege, onChange, training }: Props) {
-  const { uebungen, vorlagen, trainings } = useDaten()
+  const { uebungen, findeUebung, vorlagen, trainings: alleTrainings } = useDaten()
   const [auswahl, setAuswahl] = useState('')
 
-  const verfuegbar = uebungen.filter((u) => !eintraege.some((e) => e.uebung === u.name))
+  // Ein gespeichertes Training soll sich beim Bearbeiten nicht mit sich selbst vergleichen
+  const trainings = alleTrainings.filter((t) => t.id !== training?.id)
+  const verfuegbar = uebungen.filter((u) => !eintraege.some((e) => e.uebungId === u.id))
 
-  function aendern(uebung: string, aenderung: Partial<EintragEntwurf>) {
-    onChange(eintraege.map((e) => (e.uebung === uebung ? { ...e, ...aenderung } : e)))
+  function aendern(uebungId: string, aenderung: Partial<EintragEntwurf>) {
+    onChange(eintraege.map((e) => (e.uebungId === uebungId ? { ...e, ...aenderung } : e)))
   }
 
-  function hinweis(uebung: string) {
+  function hinweis(uebungId: string) {
     if (!training) return null
     const ausVorlage = vorlagen
-      .find((v) => v.name === training.vorlage)
-      ?.eintraege.some((e) => e.uebung === uebung)
+      .find((v) => v.id === training.vorlage?.id)
+      ?.eintraege.some((e) => e.uebungId === uebungId)
     const letzter = letzterEintrag(
       trainings,
-      uebung,
+      uebungId,
       training.datum,
-      ausVorlage ? training.vorlage : undefined,
+      ausVorlage ? training.vorlage?.id : undefined,
     )
     const bestwert = hoechstesGewicht(
-      trainings.flatMap((t) => t.eintraege).filter((e) => e.uebung === uebung),
+      trainings.flatMap((t) => t.eintraege).filter((e) => e.uebungId === uebungId),
     )
 
     const teile: string[] = []
@@ -60,12 +63,12 @@ export default function EintraegeEditor({ eintraege, onChange, training }: Props
   }
 
   function hinzufuegen() {
-    const istKraft = uebungen.find((u) => u.name === auswahl)?.kategorie === 'Kraft'
+    const istKraft = findeUebung(auswahl).kategorie === 'Kraft'
     const letzte =
       istKraft && training
         ? letzterEintrag(trainings, auswahl, training.datum)?.saetze
         : undefined
-    const neu = zuEntwurf({ uebung: auswahl, saetze: letzte })
+    const neu = zuEntwurf({ uebungId: auswahl, saetze: letzte })
     if (istKraft && !letzte) neu.saetze = [{ wiederholungen: '', gewicht: '' }]
     onChange([...eintraege, neu])
     setAuswahl('')
@@ -74,26 +77,27 @@ export default function EintraegeEditor({ eintraege, onChange, training }: Props
   return (
     <div className="eintraege" onKeyDown={verhindereAbsenden}>
       {eintraege.map((e) => {
-        const istKraft = uebungen.find((u) => u.name === e.uebung)?.kategorie === 'Kraft'
+        const { name, kategorie } = findeUebung(e.uebungId)
+        const istKraft = kategorie === 'Kraft'
         return (
-          <div className="eintrag" role="group" aria-label={e.uebung} key={e.uebung}>
+          <div className="eintrag" role="group" aria-label={name} key={e.uebungId}>
             <div className="eintrag-kopf">
-              <h3>{e.uebung}</h3>
+              <h3>{name}</h3>
               <button
                 type="button"
                 className="sekundaer"
-                aria-label={`${e.uebung} entfernen`}
-                onClick={() => onChange(eintraege.filter((x) => x.uebung !== e.uebung))}
+                aria-label={`${name} entfernen`}
+                onClick={() => onChange(eintraege.filter((x) => x.uebungId !== e.uebungId))}
               >
                 Entfernen
               </button>
             </div>
             {istKraft && (
               <>
-                {hinweis(e.uebung)}
+                {hinweis(e.uebungId)}
                 <SaetzeEditor
                   saetze={e.saetze}
-                  onChange={(saetze) => aendern(e.uebung, { saetze })}
+                  onChange={(saetze) => aendern(e.uebungId, { saetze })}
                 />
               </>
             )}
@@ -104,7 +108,7 @@ export default function EintraegeEditor({ eintraege, onChange, training }: Props
                   rows={2}
                   maxLength={500}
                   value={e.notiz}
-                  onChange={(event) => aendern(e.uebung, { notiz: event.target.value })}
+                  onChange={(event) => aendern(e.uebungId, { notiz: event.target.value })}
                 />
               </label>
             )}
@@ -124,7 +128,7 @@ export default function EintraegeEditor({ eintraege, onChange, training }: Props
               {verfuegbar
                 .filter((u) => u.kategorie === k)
                 .map((u) => (
-                  <option key={u.name}>{u.name}</option>
+                  <option key={u.id} value={u.id}>{u.name}</option>
                 ))}
             </optgroup>
           ))}

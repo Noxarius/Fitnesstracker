@@ -253,6 +253,11 @@ button.sekundaer {
   gap: 0.75rem;
 }
 
+.kartenraster .knoepfe,
+dl + .knoepfe {
+  margin-top: 0.75rem;
+}
+
 .grafik-platzhalter {
   display: grid;
   place-items: center;

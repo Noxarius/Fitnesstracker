@@ -54,7 +54,7 @@ export default function SaetzeEditor({ saetze, onChange }: Props) {
       <button
         type="button"
         className="sekundaer"
-        onClick={() => onChange([...saetze, { ...saetze[saetze.length - 1] }])}
+        onClick={() => onChange([...saetze, { ...(saetze.at(-1) ?? { wiederholungen: '', gewicht: '' }) }])}
       >
         Satz hinzufügen
       </button>

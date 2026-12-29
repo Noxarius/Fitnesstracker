@@ -1,11 +1,16 @@
+import { useState } from 'react'
 import {
   formatDatum,
   formatGewicht,
   formatSaetze,
   hoechstesGewicht,
   useDaten,
+  zuEntwurf,
   type Eintrag,
+  type TrainingEntwurf,
 } from '../../daten'
+import Knoepfe from '../../Knoepfe'
+import TrainingFormular from '../../TrainingFormular'
 
 function formatVeraenderung(differenz: number) {
   const vorzeichen = differenz > 0 ? '+' : differenz < 0 ? '−' : '±'
@@ -13,18 +18,33 @@ function formatVeraenderung(differenz: number) {
 }
 
 export default function Verlauf() {
-  const { uebungen, trainings } = useDaten()
+  const { findeUebung, trainings, loeschen } = useDaten()
+  const [bearbeitet, setBearbeitet] = useState<TrainingEntwurf | null>(null)
+
+  if (bearbeitet) {
+    return (
+      <TrainingFormular
+        training={bearbeitet}
+        onChange={setBearbeitet}
+        onGespeichert={() => setBearbeitet(null)}
+        onAbbrechen={() => setBearbeitet(null)}
+      />
+    )
+  }
 
   // Neueste zuerst, bei gleichem Datum das zuletzt gespeicherte
-  const neueste = trainings.toReversed().toSorted((a, b) => b.datum.localeCompare(a.datum))
-  const statistiken = uebungen
+  const neueste = trainings.toReversed()
+  // Aus den Trainings statt der Übungsliste, damit auch gelöschte Übungen erscheinen
+  const uebungIds = new Set(trainings.flatMap((t) => t.eintraege.map((e) => e.uebungId)))
+  const statistiken = [...uebungIds]
+    .map(findeUebung)
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'))
     .map((uebung) => ({
       uebung,
       verlauf: neueste.flatMap((t) =>
-        t.eintraege.filter((e) => e.uebung === uebung.name).map((e) => ({ ...e, datum: t.datum })),
+        t.eintraege.filter((e) => e.uebungId === uebung.id).map((e) => ({ ...e, datum: t.datum })),
       ),
     }))
-    .filter(({ verlauf }) => verlauf.length > 0)
 
   return (
     <>
@@ -38,8 +58,36 @@ export default function Verlauf() {
         </dl>
       </section>
 
+      {neueste.length > 0 && (
+        <section className="kategorie">
+          <h2>Alle Trainings</h2>
+          <ul className="kartenraster">
+            {neueste.map((t) => (
+              <li className="karte" key={t.id}>
+                <h3>{formatDatum(t.datum)}</h3>
+                <p>{t.vorlage ? `Vorlage: ${t.vorlage.name}` : 'Ohne Vorlage'}</p>
+                <p>{t.eintraege.map((e) => findeUebung(e.uebungId).name).join(', ')}</p>
+                <Knoepfe
+                  name={`Training vom ${formatDatum(t.datum)}`}
+                  onBearbeiten={() => {
+                    setBearbeitet({ ...t, eintraege: t.eintraege.map(zuEntwurf) })
+                    window.scrollTo(0, 0)
+                  }}
+                  onLoeschen={() => loeschen('trainings', t.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {neueste.length > 0 && (
+        <div className="kategorie">
+          <h2>Nach Übung</h2>
+        </div>
+      )}
       {statistiken.map(({ uebung, verlauf }) => (
-        <section className="karte" key={uebung.name}>
+        <section className="karte" key={uebung.id}>
           <h2>{uebung.name}</h2>
           <p>
             {verlauf.length}× trainiert
